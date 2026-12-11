@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: bandmanager
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bandmanager}
+    username: ${DB_USERNAME:bandmanager}
+    password: ${DB_PASSWORD:bandmanager}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      # 합주 녹음 1시간 ≈ 60MB 기준
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

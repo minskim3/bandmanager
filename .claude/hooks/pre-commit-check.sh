@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse(Bash): `git commit` 전에 프론트엔드가 바뀌었으면 린트를 돌린다.
+# PreToolUse(Bash): 모든 Bash 호출에서 실행되고, `git commit`이 들어 있을 때만(`git add … && git commit` 포함) 프론트엔드가 바뀌었으면 린트를 돌린다.
 # 테스트·빌드는 Stop 훅(stop-check.sh)이 턴 끝에 돌린다.
 # 실패하면 exit 2로 커밋을 막고, 출력 끝부분을 Claude에게 돌려준다.
 

@@ -14,7 +14,8 @@ spring:
     multipart:
       # 합주 녹음 1시간 ≈ 60MB 기준
       max-file-size: 100MB
-      max-request-size: 100MB
+      # 파일 100MB + multipart 경계·폼 필드 여유분
+      max-request-size: 105MB
 
 management:
   endpoints:

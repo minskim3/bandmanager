@@ -255,3 +255,87 @@ button {
   color: var(--text-sub);
   font-size: 13px;
 }
+
+/* FR-10: 합주곡 / 후보곡 탭. 파랑은 쓰지 않는다 (주요 행동·새 것 표시에만) */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--text-sub);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+/* FR-8: 후보곡 투표 */
+.candidate {
+  display: flex;
+  flex-direction: column;
+}
+
+.vote {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.vote-count {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.vote[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: #fff;
+}
+
+.vote[aria-pressed='true'] .vote-count {
+  color: #fff;
+}
+
+/* FR-9: 합주곡으로 확정 */
+.text-button {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-sub);
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+.confirm-select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+/* 투표 요청 중에는 잠깐 막지만, 깜빡이지 않게 모양은 그대로 둔다 */
+.vote:disabled {
+  cursor: default;
+}

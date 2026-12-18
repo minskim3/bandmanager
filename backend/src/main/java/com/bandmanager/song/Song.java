@@ -44,6 +44,11 @@ public class Song {
 		this.createdAt = Instant.now();
 	}
 
+	/** FR-9: 합주곡으로 확정. 되돌리는 기능은 없다. */
+	void select() {
+		this.status = SongStatus.SELECTED;
+	}
+
 	public Long getId() {
 		return id;
 	}

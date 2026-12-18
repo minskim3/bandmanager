@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   clearToken,
@@ -11,6 +11,7 @@ import {
   type Band,
   type Member,
 } from '../api'
+import CandidateSongs from '../components/CandidateSongs'
 import InviteLink from '../components/InviteLink'
 
 const MAX_NICKNAME = 12
@@ -26,6 +27,7 @@ type State =
 export default function BandPage() {
   const { code = '' } = useParams()
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const navigate = useNavigate()
 
   useEffect(() => {
     let cancelled = false
@@ -85,10 +87,17 @@ export default function BandPage() {
         <p className="sub">{state.me.nickname}(으)로 들어왔어요</p>
       </div>
       <div className="divider" />
+      <CandidateSongs code={state.band.code} />
+      <div className="divider" />
       <section className="field">
         멤버 초대
         <InviteLink code={state.band.code} />
       </section>
+      <div className="bottom-cta">
+        <button type="button" className="primary" onClick={() => navigate(`/b/${state.band.code}/songs/new`)}>
+          곡 추가
+        </button>
+      </div>
     </main>
   )
 }

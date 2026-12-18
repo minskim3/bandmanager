@@ -1,6 +1,9 @@
 spring:
   application:
     name: bandmanager
+  # 로컬 비밀값은 backend/.env (KEY=value, git에 올라가지 않음)에서 읽는다. 운영에서는 환경 변수로 주입한다.
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/bandmanager}
     username: ${DB_USERNAME:bandmanager}
@@ -20,6 +23,10 @@ spring:
       max-file-size: 100MB
       # 파일 100MB + multipart 경계·폼 필드 여유분
       max-request-size: 105MB
+
+# NFR-5: YouTube Data API 키는 환경 변수로만 넣는다. 비어 있으면 검색이 503
+youtube:
+  api-key: ${YOUTUBE_API_KEY:}
 
 management:
   endpoints:

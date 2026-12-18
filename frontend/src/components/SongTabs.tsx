@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { getSongs, loadToken, selectSong, voteSong, type Song, type SongStatus } from '../api'
 import QueuePlayer, { type PlaySession } from './QueuePlayer'
 import Thumbnail from './Thumbnail'
@@ -110,6 +111,10 @@ export default function SongTabs({ code }: { code: string }) {
               ) : (
                 <li key={song.id} className="song-row">
                   <SongInfo song={song} onPlay={() => play(index)} />
+                  {/* FR-13: 합주곡마다 합주 기록 */}
+                  <Link className="record-link" to={`/b/${code}/songs/${song.id}`}>
+                    합주 기록
+                  </Link>
                 </li>
               ),
             )}

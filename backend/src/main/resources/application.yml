@@ -28,6 +28,15 @@ spring:
 youtube:
   api-key: ${YOUTUBE_API_KEY:}
 
+# NFR-4: 녹음 파일은 S3 비공개 버킷에 둔다. 키는 환경 변수로만 넣는다.
+# endpoint는 로컬·테스트의 S3 호환 서버용이다. 비우면 AWS로 간다. bucket이 비어 있으면 업로드·재생이 503
+storage:
+  bucket: ${STORAGE_BUCKET:}
+  region: ${STORAGE_REGION:ap-northeast-2}
+  endpoint: ${STORAGE_ENDPOINT:}
+  access-key: ${STORAGE_ACCESS_KEY:}
+  secret-key: ${STORAGE_SECRET_KEY:}
+
 management:
   endpoints:
     web:

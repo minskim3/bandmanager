@@ -95,7 +95,7 @@ Account       id, kakaoId(unique), kakaoNickname, createdAt
 - 업로드 상한 100MB (합주 녹음 1시간 ≈ 60MB 기준), `application.yml`에 설정.
 - 재생: `play-url`이 S3 presigned URL을 발급하고, 브라우저가 S3에서 직접 받는다 (NFR-4).
 - 삭제: Recording을 지우고 S3 파일도 지운다 (FR-16).
-- 서버는 AWS SDK의 S3 클라이언트로 접근한다. Lightsail은 IAM 역할을 붙일 수 없어서, 이 버킷만 읽고 쓰는 IAM 사용자의 액세스 키를 환경 변수로 넣는다.
+- 서버는 AWS SDK의 S3 클라이언트로 접근한다. Lightsail은 IAM 역할을 붙일 수 없어서, **녹음 버킷만** 읽고 쓰고 지우는 IAM 사용자의 액세스 키를 환경 변수로 넣는다.
 - 테스트와 로컬 실행은 S3 호환 컨테이너(Testcontainers)를 쓴다.
 
 ## 배포
@@ -105,12 +105,15 @@ Account       id, kakaoId(unique), kakaoNickname, createdAt
           ├ Caddy: HTTPS(Let's Encrypt), 프론트 정적 파일, /api → Spring Boot
           ├ Spring Boot
           └ PostgreSQL 17
-녹음·백업 → S3 (서울, 비공개)
+녹음 → S3 녹음 버킷 (서울, 비공개)
+백업 → S3 백업 버킷 (서울, 비공개, 버전 관리, 30일 수명 주기)
 ```
 
 - main에 merge되면 GitHub Actions가 테스트 → 빌드 → 서버 배포 (NFR-16). 서버에서는 빌드하지 않는다. Lightsail CPU는 버스트 방식이라 빌드가 크레딧을 다 쓴다.
-- 비용(월, 1달러 1,450원 가정): 서버 $7 + 도메인 약 1,500원 + S3 수백 원. 재생 트래픽 매달 100GB까지 무료, 넘으면 CloudFront(매달 1TB 무료)를 붙인다 (NFR-9). 메모리가 모자라면 2GB($12)로 올린다.
-- 백업: Lightsail 자동 스냅샷(7개) + 매일 새벽 `pg_dump` → S3, 30일 지나면 수명 주기 규칙으로 삭제 (NFR-11). 백업이 실패하면 알림.
+- 비용(월, 1달러 1,450원 가정): 서버 $7 + 도메인 약 1,500원 + S3 수백 원. 재생 트래픽 매달 100GB까지 무료 (NFR-9). 메모리가 모자라면 2GB($12)로 올린다.
+- 트래픽이 매달 100GB를 넘으면 녹음 버킷 앞에 CloudFront(매달 1TB 무료)를 붙인다. 버킷은 OAC로 CloudFront에만 열고, `play-url`은 S3 presigned URL 대신 **CloudFront 서명 URL**(키 그룹)을 발급하도록 바꾼다. S3 presigned URL은 CloudFront를 거치면 서명이 맞지 않는다 (NFR-4).
+- 백업: Lightsail 자동 스냅샷(7개) + 매일 새벽 `pg_dump` → **백업 버킷** (NFR-11). 30일 지나면 수명 주기 규칙으로 삭제하는데, 이 규칙은 백업 버킷에만 건다 (녹음 버킷에 걸면 녹음이 지워진다). 백업이 실패하면 알림.
+- 백업 작업은 백업 버킷에 **올리기(PutObject)만** 되는 별도 키를 쓴다. 서버 키가 새어도 백업을 지울 수 없게 하고, 버전 관리로 덮어쓰기에도 이전 파일이 남게 한다.
 - 헬스 체크와 장애 알림은 외부 무료 감시 서비스로 (NFR-10).
 
 ## 운영 지표 (처음부터 로깅)

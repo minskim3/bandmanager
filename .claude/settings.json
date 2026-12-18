@@ -22,7 +22,9 @@
       "Edit(./**/.env)",
       "Edit(./**/.env.*)",
       "Bash(git commit*--no-verify*)",
-      "Bash(git push*--force*)"
+      "Bash(git push*--force*)",
+      "Bash(gh issue create*--repo*)",
+      "Bash(gh issue create*-R *)"
     ]
   },
   "hooks": {

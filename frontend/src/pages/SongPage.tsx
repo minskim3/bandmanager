@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   ApiError,
   addVideoLink,
   deleteRecording,
   getAuthMe,
+  getComments,
   getPlayUrl,
   getRecordings,
   getSongs,
@@ -14,17 +15,21 @@ import {
   MAX_RECORDING_BYTES,
   RECORDING_EXTENSIONS,
   uploadRecording,
+  type Comment,
   type Recording,
   type RecordingGroup,
   type Song,
 } from '../api'
-import AudioPlayer from '../components/AudioPlayer'
+import AudioPlayer, { type AudioPlayerHandle } from '../components/AudioPlayer'
+import CommentPanel from '../components/CommentPanel'
 import TopBar from '../components/TopBar'
 import { linkKakaoAccount } from '../kakaoLink'
 
 type FormKind = 'audio' | 'video'
 // 로그인에서 돌아왔을 때 열어 줄 양식 (FR-21)
 const UPLOAD_PARAM = 'upload'
+// 밴드 홈의 최근 녹음에서 들어오면 그 녹음을 바로 연다 (FR-14)
+export const PLAY_PARAM = 'play'
 const MAX_PLACE = 50
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요')
@@ -59,6 +64,11 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
   const [form, setForm] = useState<FormKind | null>(null)
   const [opening, setOpening] = useState(false)
   const [playing, setPlaying] = useState<{ id: number; url: string; label: string } | null>(null)
+  const [comments, setComments] = useState<Comment[]>([])
+  const [current, setCurrent] = useState(0)
+  const playerRef = useRef<AudioPlayerHandle>(null)
+  // 마지막으로 누른 녹음. 늦게 도착한 다른 녹음의 응답은 버린다
+  const activeRecording = useRef<number | null>(null)
   // 계정 연결로 이 기기의 토큰이 바뀔 수 있어서 (FR-22.2) 쓸 때마다 다시 읽는다
   const token = () => loadToken(code) ?? ''
 
@@ -70,12 +80,14 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
     let cancelled = false
     const returnedFromLogin = searchParams.get(KAKAO_LOGIN_FLAG) === '1'
     const requested = searchParams.get(UPLOAD_PARAM)
-    if (returnedFromLogin || requested) {
+    const playRequested = Number(searchParams.get(PLAY_PARAM)) || null
+    if (returnedFromLogin || requested || playRequested) {
       // 새로고침해도 다시 연결하거나 양식을 열지 않도록 표시를 지운다
       setSearchParams(
         (params) => {
           params.delete(KAKAO_LOGIN_FLAG)
           params.delete(UPLOAD_PARAM)
+          params.delete(PLAY_PARAM)
           return params
         },
         { replace: true },
@@ -89,6 +101,8 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
         const recordings = await getRecordings(code, token(), songId)
         if (cancelled) return
         setGroups(recordings)
+        const toPlay = recordings.flatMap((group) => group.recordings).find((r) => r.id === playRequested)
+        if (toPlay?.type === 'AUDIO') await play(toPlay)
         // FR-21: 로그인이 끝나면 업로드 화면으로 돌아온다
         if (returnedFromLogin && (requested === 'audio' || requested === 'video') && (await getAuthMe())) {
           await linkKakaoAccount(code)
@@ -128,12 +142,29 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
 
   async function play(recording: Recording) {
     setError('')
+    activeRecording.current = recording.id
     try {
-      const { url } = await getPlayUrl(code, token(), recording.id)
+      const [{ url }, loaded] = await Promise.all([
+        getPlayUrl(code, token(), recording.id),
+        getComments(code, token(), recording.id),
+      ])
+      if (activeRecording.current !== recording.id) return
+      setCurrent(0)
+      setComments(loaded)
       setPlaying({ id: recording.id, url, label: recordingLabel(recording) })
     } catch (err) {
-      setError(messageOf(err))
+      if (activeRecording.current === recording.id) setError(messageOf(err))
     }
+  }
+
+  function stop() {
+    activeRecording.current = null
+    setPlaying(null)
+  }
+
+  async function reloadComments(recordingId: number) {
+    const loaded = await getComments(code, token(), recordingId)
+    if (activeRecording.current === recordingId) setComments(loaded)
   }
 
   async function remove(recording: Recording) {
@@ -144,7 +175,7 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
       if (err instanceof ApiError && err.status === 401) return goLogin()
       throw err
     }
-    if (playing?.id === recording.id) setPlaying(null)
+    if (playing?.id === recording.id) stop()
     await reload()
   }
 
@@ -164,7 +195,15 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
   return (
     <main className="page">
       {playing && (
-        <AudioPlayer key={playing.id} url={playing.url} label={playing.label} onClose={() => setPlaying(null)} />
+        <AudioPlayer
+          key={playing.id}
+          ref={playerRef}
+          url={playing.url}
+          label={playing.label}
+          markers={comments.map((comment) => comment.seconds)}
+          onTimeChange={setCurrent}
+          onClose={stop}
+        />
       )}
       <div>
         <TopBar title={song?.title ?? ''} onBack={goHome} />
@@ -172,6 +211,21 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
       </div>
       {error && <p className="error">{error}</p>}
       <div className="divider" />
+      {playing && !form && (
+        <>
+          <CommentPanel
+            key={playing.id}
+            code={code}
+            token={token}
+            recordingId={playing.id}
+            comments={comments}
+            current={current}
+            onSeek={(seconds) => playerRef.current?.seek(seconds)}
+            onChanged={() => reloadComments(playing.id)}
+          />
+          <div className="divider" />
+        </>
+      )}
       {form ? (
         <RecordingForm
           kind={form}

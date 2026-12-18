@@ -1,5 +1,6 @@
 package com.bandmanager.recording;
 
+import com.bandmanager.comment.CommentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -70,6 +71,18 @@ class RecordingController {
 			.toList();
 	}
 
+	// FR-14
+	@GetMapping("/recordings/recent")
+	List<RecentResponse> recent(@PathVariable String code,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		RecordingService.Recent recent = recordingService.recent(code, token);
+		return recent.recordings()
+			.stream()
+			.map(r -> new RecentResponse(r.getId(), r.getSongId(), r.getSongTitle(), r.getRehearsalDate(),
+					recent.nicknames().get(r.getMemberId()), recent.lastComments().get(r.getId())))
+			.toList();
+	}
+
 	// FR-15
 	@GetMapping("/recordings/{id}/play-url")
 	PlayUrl playUrl(@PathVariable String code, @RequestHeader(name = TOKEN_HEADER, required = false) String token,
@@ -98,6 +111,11 @@ class RecordingController {
 	}
 
 	record PlayUrl(String url) {
+	}
+
+	/** uploader: 탈퇴 등으로 멤버를 못 찾으면 null. lastComment: 댓글이 없으면 null */
+	record RecentResponse(Long id, Long songId, String songTitle, LocalDate rehearsalDate, String uploader,
+			CommentService.LastComment lastComment) {
 	}
 
 	record DateGroupResponse(LocalDate rehearsalDate, List<RecordingResponse> recordings) {

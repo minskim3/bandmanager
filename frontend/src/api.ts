@@ -177,6 +177,39 @@ export const deleteRecording = (code: string, token: string, recordingId: number
     headers: { 'X-Member-Token': token },
   })
 
+// FR-17~19: 녹음의 재생 위치(초)에 다는 댓글. mine이면 지울 수 있다
+export type Comment = { id: number; seconds: number; content: string; nickname: string; mine: boolean; createdAt: string }
+export const MAX_COMMENT = 200
+
+export const getComments = (code: string, token: string, recordingId: number) =>
+  request<Comment[]>(`${bandPath(code)}/recordings/${recordingId}/comments`, { headers: { 'X-Member-Token': token } })
+
+export const writeComment = (code: string, token: string, recordingId: number, content: string, seconds: number) =>
+  request<{ id: number }>(`${bandPath(code)}/recordings/${recordingId}/comments`, {
+    method: 'POST',
+    headers: { 'X-Member-Token': token },
+    body: JSON.stringify({ content, seconds }),
+  })
+
+export const deleteComment = (code: string, token: string, commentId: number) =>
+  request<void>(`${bandPath(code)}/comments/${commentId}`, {
+    method: 'DELETE',
+    headers: { 'X-Member-Token': token },
+  })
+
+// FR-14: 밴드 홈의 최근 녹음. uploader는 멤버를 못 찾으면 null
+export type RecentRecording = {
+  id: number
+  songId: number
+  songTitle: string
+  rehearsalDate: string
+  uploader: string | null
+  lastComment: { nickname: string; content: string; seconds: number } | null
+}
+
+export const getRecentRecordings = (code: string, token: string) =>
+  request<RecentRecording[]>(`${bandPath(code)}/recordings/recent`, { headers: { 'X-Member-Token': token } })
+
 export const addVideoLink = (
   code: string,
   token: string,

@@ -1,14 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { clock } from '../clock'
 
 const SKIP_SECONDS = 5
 
-const clock = (seconds: number) => {
-  const s = Math.max(0, Math.floor(seconds))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
+export type AudioPlayerHandle = { seek: (seconds: number) => void }
 
 // FR-15: 재생/일시정지, 5초 앞뒤 이동, 재생 바로 위치 이동. 녹음이 바뀌면 key로 새로 만든다
-export default function AudioPlayer({ url, label, onClose }: { url: string; label: string; onClose: () => void }) {
+// FR-18: markers(댓글의 재생 위치)를 재생 바 위에 점으로 찍는다
+export default function AudioPlayer({
+  ref,
+  url,
+  label,
+  markers,
+  onTimeChange,
+  onClose,
+}: {
+  ref?: Ref<AudioPlayerHandle>
+  url: string
+  label: string
+  markers: number[]
+  onTimeChange: (seconds: number) => void
+  onClose: () => void
+}) {
   const audioRef = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [current, setCurrent] = useState(0)
@@ -22,9 +35,14 @@ export default function AudioPlayer({ url, label, onClose }: { url: string; labe
   function seek(seconds: number) {
     const audio = audioRef.current
     if (!audio) return
-    audio.currentTime = Math.min(Math.max(0, seconds), duration || audio.duration || 0)
+    // 길이를 받기 전이면(댓글을 먼저 누른 경우) 끝은 브라우저에 맡긴다
+    const end = duration || audio.duration
+    audio.currentTime = Number.isFinite(end) && end > 0 ? Math.min(Math.max(0, seconds), end) : Math.max(0, seconds)
     setCurrent(audio.currentTime)
+    onTimeChange(audio.currentTime)
   }
+
+  useImperativeHandle(ref, () => ({ seek }))
 
   function toggle() {
     const audio = audioRef.current
@@ -41,7 +59,10 @@ export default function AudioPlayer({ url, label, onClose }: { url: string; labe
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          setCurrent(e.currentTarget.currentTime)
+          onTimeChange(e.currentTarget.currentTime)
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
       <div className="audio-head">
@@ -50,16 +71,27 @@ export default function AudioPlayer({ url, label, onClose }: { url: string; labe
           닫기
         </button>
       </div>
-      <input
-        type="range"
-        className="audio-seek"
-        aria-label="재생 위치"
-        min={0}
-        max={duration || 0}
-        step={1}
-        value={Math.min(current, duration || 0)}
-        onChange={(e) => seek(Number(e.target.value))}
-      />
+      <div className="audio-track">
+        <input
+          type="range"
+          className="audio-seek"
+          aria-label="재생 위치"
+          min={0}
+          max={duration || 0}
+          step={1}
+          value={Math.min(current, duration || 0)}
+          onChange={(e) => seek(Number(e.target.value))}
+        />
+        {duration > 0 && (
+          <div className="audio-markers" aria-hidden="true">
+            {markers
+              .filter((seconds) => seconds <= duration)
+              .map((seconds, index) => (
+                <span key={index} className="audio-marker" style={{ left: `${(seconds / duration) * 100}%` }} />
+              ))}
+          </div>
+        )}
+      </div>
       <div className="audio-time">
         <span>{clock(current)}</span>
         <span>{clock(duration)}</span>

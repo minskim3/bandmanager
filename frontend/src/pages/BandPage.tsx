@@ -16,6 +16,7 @@ import {
   type Session,
 } from '../api'
 import AccountSection from '../components/AccountSection'
+import RecentRecordings from '../components/RecentRecordings'
 import SessionIcon from '../components/SessionIcon'
 import SongTabs from '../components/SongTabs'
 import InviteLink from '../components/InviteLink'
@@ -141,10 +142,11 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
       )}
       {inviting && (
         <section className="field">
-          링크를 보내면 멤버가 닉네임만 정하고 들어와요
+          링크를 보내면 멤버가 닉네임과 세션만 정하고 들어와요
           <InviteLink code={band.code} />
         </section>
       )}
+      <RecentRecordings code={band.code} />
       <div className="divider" />
       <SongTabs code={band.code} />
       <AccountSection code={band.code} onMemberChange={onMemberChange} />

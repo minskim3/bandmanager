@@ -11,6 +11,7 @@ import {
   type Band,
   type Member,
 } from '../api'
+import AccountSection from '../components/AccountSection'
 import InviteLink from '../components/InviteLink'
 
 const MAX_NICKNAME = 12
@@ -89,6 +90,7 @@ export default function BandPage() {
         멤버 초대
         <InviteLink code={state.band.code} />
       </section>
+      <AccountSection code={state.band.code} onMemberChange={(me) => setState({ ...state, me })} />
     </main>
   )
 }

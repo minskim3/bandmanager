@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:8080',
+      // 8080이 다른 프로세스에 잡혀 있으면 API_TARGET=http://localhost:8081 npm run dev
+      '/api': process.env.API_TARGET ?? 'http://localhost:8080',
     },
   },
 })

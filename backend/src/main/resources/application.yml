@@ -10,6 +10,10 @@ spring:
       # 스키마는 Flyway(db/migration)가 만든다. Hibernate는 검증만 한다.
       ddl-auto: validate
     open-in-view: false
+  mvc:
+    # 오류 응답을 RFC 9457 ProblemDetail로 (detail에 안내 문구)
+    problemdetails:
+      enabled: true
   servlet:
     multipart:
       # 합주 녹음 1시간 ≈ 60MB 기준

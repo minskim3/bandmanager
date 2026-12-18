@@ -21,10 +21,14 @@ public class MemberService {
 
 	private final MemberRepository memberRepository;
 
+	private final MemberTokenRepository memberTokenRepository;
+
 	private final BandService bandService;
 
-	MemberService(MemberRepository memberRepository, BandService bandService) {
+	MemberService(MemberRepository memberRepository, MemberTokenRepository memberTokenRepository,
+			BandService bandService) {
 		this.memberRepository = memberRepository;
+		this.memberTokenRepository = memberTokenRepository;
 		this.bandService = bandService;
 	}
 
@@ -35,14 +39,39 @@ public class MemberService {
 		if (memberRepository.existsByBandIdAndNickname(band.getId(), nickname)) {
 			throw duplicateNickname();
 		}
-		String token = newToken();
+		Member member;
 		try {
-			Member member = memberRepository.saveAndFlush(new Member(band.getId(), nickname, hash(token)));
-			return new Joined(member, token);
+			member = memberRepository.saveAndFlush(new Member(band.getId(), nickname));
 		}
 		catch (DataIntegrityViolationException e) {
 			throw duplicateNickname();
 		}
+		return new Joined(member, issueToken(member));
+	}
+
+	/**
+	 * FR-22: 지금 기기의 멤버와 로그인한 카카오 계정을 연결한다. 연결은 밴드마다 따로다 (FR-22.4).
+	 * token은 이 기기가 다른 멤버로 바뀌었을 때(FR-22.2)만 새로 발급하고, 아니면 null.
+	 */
+	@Transactional
+	Joined linkAccount(String bandCode, String token, Long accountId) {
+		Member me = authenticate(bandCode, token);
+		if (me.getAccountId() != null) {
+			if (me.getAccountId().equals(accountId)) {
+				return new Joined(me, null);
+			}
+			// FR-22.3
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "이 멤버는 다른 카카오 계정과 연결되어 있어요");
+		}
+		// FR-22.2: 다른 기기의 토큰은 그대로 두고 이 기기용 토큰을 하나 더 발급한다
+		Member linked = memberRepository.findByBandIdAndAccountId(me.getBandId(), accountId).orElse(null);
+		if (linked != null) {
+			return new Joined(linked, issueToken(linked));
+		}
+		// FR-22.1
+		me.linkAccount(accountId);
+		memberRepository.saveAndFlush(me);
+		return new Joined(me, null);
 	}
 
 	/** 멤버 토큰으로 이 밴드의 멤버를 찾는다. 토큰이 없거나 다른 밴드의 것이면 401 (NFR-1, NFR-2). */
@@ -55,6 +84,12 @@ public class MemberService {
 		return memberRepository.findByTokenHash(hash(token))
 			.filter(member -> member.getBandId().equals(band.getId()))
 			.orElseThrow(MemberService::unauthorized);
+	}
+
+	private String issueToken(Member member) {
+		String token = newToken();
+		memberTokenRepository.save(new MemberToken(member.getId(), hash(token)));
+		return token;
 	}
 
 	private String newToken() {

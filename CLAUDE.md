@@ -14,7 +14,7 @@
 | 위치 | 스택 | 명령 |
 |---|---|---|
 | `backend/` | Spring Boot 4.2, Java 21, JPA, PostgreSQL 17 | `./gradlew test`, `./gradlew bootRun` (:8080) |
-| `frontend/` | React 19, TypeScript, Vite, oxlint | `npm run lint`, `npm run build`(tsc 포함), `npm run dev` (:5173, `/api` → 8080 프록시) |
+| `frontend/` | React 19, TypeScript, Vite, oxlint | `npm run lint`, `npm run build`(tsc 포함), `npm run dev` (:5180, `/api` → 8080 프록시) |
 | 루트 | docker compose | `docker compose up -d` (로컬 PostgreSQL) |
 
 - 백엔드 테스트는 Testcontainers(postgres:17)를 쓴다. **Docker가 켜져 있어야** 한다.

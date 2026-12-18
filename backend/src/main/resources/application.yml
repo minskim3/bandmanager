@@ -33,3 +33,21 @@ management:
     web:
       exposure:
         include: health
+
+server:
+  servlet:
+    session:
+      # NFR-2: 로그인 세션 쿠키. 기본은 Secure. 휴대폰처럼 http://IP로 테스트할 때만 .env에 SESSION_COOKIE_SECURE=false
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:true}
+
+# FR-20: 카카오 로그인. 값은 환경 변수로만 주입한다
+kakao:
+  client-id: ${KAKAO_CLIENT_ID:}
+  client-secret: ${KAKAO_CLIENT_SECRET:}
+  # 프론트와 같은 출처(Vite 개발 서버 프록시)로 돌아와야 세션 쿠키가 프론트에 붙는다
+  redirect-uri: ${KAKAO_REDIRECT_URI:http://localhost:5180/api/auth/kakao/callback}
+  admin-key: ${KAKAO_ADMIN_KEY:}

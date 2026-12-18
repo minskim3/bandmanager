@@ -11,6 +11,7 @@ import {
   type Band,
   type Member,
 } from '../api'
+import AccountSection from '../components/AccountSection'
 import CandidateSongs from '../components/CandidateSongs'
 import InviteLink from '../components/InviteLink'
 
@@ -93,6 +94,7 @@ export default function BandPage() {
         멤버 초대
         <InviteLink code={state.band.code} />
       </section>
+      <AccountSection code={state.band.code} onMemberChange={(me) => setState({ ...state, me })} />
       <div className="bottom-cta">
         <button type="button" className="primary" onClick={() => navigate(`/b/${state.band.code}/songs/new`)}>
           곡 추가

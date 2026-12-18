@@ -155,6 +155,21 @@ button {
   -webkit-user-select: all;
 }
 
+/* 계정 (FR-23) */
+.account-name {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
 /* FR-5: 곡 목록·검색 결과 */
 .section-head {
   display: flex;

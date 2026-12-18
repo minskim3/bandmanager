@@ -12,7 +12,7 @@
 ```bash
 docker compose up -d                 # PostgreSQL
 cd backend && ./gradlew bootRun      # http://localhost:8080
-cd frontend && npm install && npm run dev   # http://localhost:5173 (/api → 8080 프록시)
+cd frontend && npm install && npm run dev   # http://localhost:5180 (/api → 8080 프록시)
 ```
 
 백엔드 테스트는 Testcontainers를 쓰므로 Docker가 켜져 있어야 한다.

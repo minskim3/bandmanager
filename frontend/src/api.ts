@@ -1,6 +1,9 @@
 export type Band = { code: string; name: string }
 export type Member = { memberId: number; nickname: string }
 export type Joined = Member & { token: string }
+export type Account = { accountId: number; nickname: string | null }
+// token: 이 기기가 다른 멤버로 바뀌었을 때만 온다 (FR-22.2)
+export type Linked = Member & { token: string | null }
 
 export class ApiError extends Error {
   readonly status: number
@@ -20,6 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const problem = await res.json().catch(() => null)
     throw new ApiError(res.status, problem?.detail ?? '잠시 후 다시 시도해 주세요')
   }
+  if (res.status === 204) return undefined as T
   return res.json()
 }
 
@@ -38,6 +42,36 @@ export const getMe = (code: string, token: string) =>
   request<Member>(`/api/bands/${encodeURIComponent(code)}/members/me`, {
     headers: { 'X-Member-Token': token },
   })
+
+// FR-20~23: 카카오 로그인. 세션은 HttpOnly 쿠키라서 로그인 여부는 서버에 물어본다
+export const getAuthMe = async (): Promise<Account | null> => {
+  try {
+    return await request<Account>('/api/auth/me')
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return null
+    throw err
+  }
+}
+
+export const logout = () => request<void>('/api/auth/logout', { method: 'POST' })
+
+export const withdraw = () => request<void>('/api/auth/me', { method: 'DELETE' })
+
+export const linkAccount = (code: string, token: string) =>
+  request<Linked>(`/api/bands/${encodeURIComponent(code)}/members/me/account`, {
+    method: 'POST',
+    headers: { 'X-Member-Token': token },
+  })
+
+// 카카오 로그인이 끝나면 돌아올 곳. 이 표시가 붙어 돌아오면 멤버와 계정을 연결한다 (FR-22)
+export const KAKAO_LOGIN_FLAG = 'kakaoLogin'
+
+/** returnTo: 로그인 후 돌아올 이 사이트 안의 경로. 연결 표시(?kakaoLogin=1)를 붙여 보낸다 */
+export const kakaoLoginUrl = (returnTo: string) => {
+  const back = new URL(returnTo, location.origin)
+  back.searchParams.set(KAKAO_LOGIN_FLAG, '1')
+  return `/api/auth/kakao/login?returnTo=${encodeURIComponent(back.pathname + back.search)}`
+}
 
 // FR-4: 기기에 밴드별 멤버 토큰을 저장한다
 const tokenKey = (code: string) => `bandmanager.member.${code}`

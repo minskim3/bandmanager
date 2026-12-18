@@ -17,17 +17,16 @@ public class Member {
 
 	private String nickname;
 
-	private String tokenHash;
+	private Long accountId;
 
 	private Instant createdAt;
 
 	protected Member() {
 	}
 
-	Member(Long bandId, String nickname, String tokenHash) {
+	Member(Long bandId, String nickname) {
 		this.bandId = bandId;
 		this.nickname = nickname;
-		this.tokenHash = tokenHash;
 		this.createdAt = Instant.now();
 	}
 
@@ -41,6 +40,14 @@ public class Member {
 
 	public String getNickname() {
 		return nickname;
+	}
+
+	public Long getAccountId() {
+		return accountId;
+	}
+
+	void linkAccount(Long accountId) {
+		this.accountId = accountId;
 	}
 
 }

@@ -43,6 +43,7 @@ class MemberApiTest {
 		String code = createBand();
 
 		join(code, "  ").andExpect(status().isBadRequest());
+		join(code, "\u3000\u3000").andExpect(status().isBadRequest());
 		join(code, "가".repeat(13)).andExpect(status().isBadRequest());
 		join(code, "가".repeat(12)).andExpect(status().isCreated());
 	}

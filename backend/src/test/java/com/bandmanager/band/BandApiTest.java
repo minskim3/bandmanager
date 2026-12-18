@@ -39,7 +39,8 @@ class BandApiTest {
 	@Test
 	@Tag("FR-1")
 	void 밴드_이름이_비었거나_20자를_넘으면_400() throws Exception {
-		for (String name : new String[] { "", "   ", "가".repeat(21) }) {
+		// \u3000: 한글 입력기로 치기 쉬운 전각 공백. 이것만으로 된 이름도 빈 이름으로 거부해야 한다
+		for (String name : new String[] { "", "   ", "\u3000\u3000", "가".repeat(21) }) {
 			mvc.perform(post("/api/bands").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"name\": \"" + name + "\"}")).andExpect(status().isBadRequest());
 		}

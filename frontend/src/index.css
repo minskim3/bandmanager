@@ -339,3 +339,66 @@ button {
 .vote:disabled {
   cursor: default;
 }
+
+/* FR-7: 썸네일을 누르면 그 곡 듣기. 썸네일 이미지는 고치지 않고 위에 재생 표시만 얹는다 (NFR-17) */
+.play-thumb {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+}
+
+.play-thumb::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 0 7px 12px;
+  border-color: transparent transparent transparent #fff;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+}
+
+/* FR-7.7: 이어 듣는 동안 플레이어가 늘 보이게 위에 붙여 둔다 */
+.queue-player {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+/* IFrame Player는 최소 200×200이어야 한다 */
+.player-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000;
+}
+
+.player-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.player-step {
+  flex: 1;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getSongs, loadToken, selectSong, voteSong, type Song, type SongStatus } from '../api'
+import QueuePlayer, { type PlaySession } from './QueuePlayer'
 import Thumbnail from './Thumbnail'
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요')
@@ -12,6 +13,7 @@ export default function SongTabs({ code }: { code: string }) {
   const [error, setError] = useState('')
   // 투표 요청이 끝나기 전에 다시 누르면 PUT·DELETE 순서가 꼬일 수 있어서, 그 곡의 버튼을 잠시 막는다
   const [voting, setVoting] = useState<ReadonlySet<number>>(new Set())
+  const [playing, setPlaying] = useState<PlaySession | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -69,8 +71,12 @@ export default function SongTabs({ code }: { code: string }) {
   const candidates = songs?.filter((song) => song.status === 'CANDIDATE') ?? []
   const shown = tab === 'SELECTED' ? selected : candidates
 
+  // FR-7.1, 7.4: 지금 보이는 탭의 순서를 그대로 재생 목록으로 고정한다
+  const play = (index: number) => setPlaying((current) => ({ id: (current?.id ?? 0) + 1, queue: shown, startIndex: index }))
+
   return (
     <section className="field">
+      {playing && <QueuePlayer key={playing.id} session={playing} onClose={() => setPlaying(null)} />}
       <div className="tabs" role="tablist">
         <button type="button" role="tab" className="tab" aria-selected={tab === 'SELECTED'} onClick={() => setTab('SELECTED')}>
           합주곡 {songs && selected.length}
@@ -91,18 +97,19 @@ export default function SongTabs({ code }: { code: string }) {
         <>
           <span className="source-label">영상 정보 제공: YouTube</span>
           <ul className="song-list">
-            {shown.map((song) =>
+            {shown.map((song, index) =>
               tab === 'CANDIDATE' ? (
                 <CandidateRow
                   key={song.id}
                   song={song}
                   voting={voting.has(song.id)}
+                  onPlay={() => play(index)}
                   onVote={() => toggleVote(song)}
                   onSelect={() => select(song)}
                 />
               ) : (
                 <li key={song.id} className="song-row">
-                  <SongInfo song={song} />
+                  <SongInfo song={song} onPlay={() => play(index)} />
                 </li>
               ),
             )}
@@ -113,10 +120,12 @@ export default function SongTabs({ code }: { code: string }) {
   )
 }
 
-function SongInfo({ song }: { song: Song }) {
+function SongInfo({ song, onPlay }: { song: Song; onPlay: () => void }) {
   return (
     <>
-      <Thumbnail url={song.thumbnailUrl} />
+      <button type="button" className="play-thumb" aria-label={`${song.title} 듣기`} onClick={onPlay}>
+        <Thumbnail url={song.thumbnailUrl} />
+      </button>
       <div className="song-text">
         <span className="song-title">{song.title}</span>
         <span className="song-meta">{song.artist}</span>
@@ -129,11 +138,13 @@ function SongInfo({ song }: { song: Song }) {
 function CandidateRow({
   song,
   voting,
+  onPlay,
   onVote,
   onSelect,
 }: {
   song: Song
   voting: boolean
+  onPlay: () => void
   onVote: () => void
   onSelect: () => Promise<void>
 }) {
@@ -151,7 +162,7 @@ function CandidateRow({
   return (
     <li className="candidate">
       <div className="song-row">
-        <SongInfo song={song} />
+        <SongInfo song={song} onPlay={onPlay} />
         <button
           type="button"
           className="vote"

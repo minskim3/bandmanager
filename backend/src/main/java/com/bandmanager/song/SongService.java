@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-class SongService {
+public class SongService {
 
 	private static final Logger log = LoggerFactory.getLogger(SongService.class);
 
@@ -77,6 +77,22 @@ class SongService {
 	}
 
 	// NFR-1: 다른 밴드의 곡은 없는 곡과 똑같이 404
+	/** FR-13: 이 밴드의 곡. 없거나 다른 밴드의 곡이면 404 (NFR-1) */
+	@Transactional(readOnly = true)
+	public Song findBandSong(Member member, Long songId) {
+		return bandSong(member, songId);
+	}
+
+	/** FR-11, 12: 합주 기록은 합주곡에만 올린다. 후보곡이면 409 */
+	@Transactional(readOnly = true)
+	public Song findSelectedSong(Member member, Long songId) {
+		Song song = bandSong(member, songId);
+		if (song.getStatus() != SongStatus.SELECTED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "합주곡으로 확정된 곡에만 올릴 수 있어요");
+		}
+		return song;
+	}
+
 	private Song bandSong(Member member, Long songId) {
 		return songRepository.findByIdAndBandId(songId, member.getBandId()).orElseThrow(SongService::songNotFound);
 	}

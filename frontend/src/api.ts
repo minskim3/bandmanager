@@ -144,3 +144,82 @@ export const addSong = (code: string, token: string, song: { videoId: string; ti
     headers: { 'X-Member-Token': token },
     body: JSON.stringify(song),
   })
+
+// FR-11~16: 합주 기록. take는 같은 날 녹음이 2개 이상일 때만 온다 (FR-13.2)
+export type RecordingType = 'AUDIO' | 'VIDEO_LINK'
+export type Recording = {
+  id: number
+  type: RecordingType
+  take: number | null
+  place: string | null
+  uploader: string | null
+  videoUrl: string | null
+  deletable: boolean
+  createdAt: string
+}
+export type RecordingGroup = { rehearsalDate: string; recordings: Recording[] }
+
+// NFR-3: 서버와 같은 기준. 올리기 전에 먼저 걸러서 100MB를 보내 놓고 거부당하지 않게 한다
+export const RECORDING_EXTENSIONS = ['m4a', 'mp3', 'aac']
+export const MAX_RECORDING_BYTES = 100 * 1024 * 1024
+
+export const getRecordings = (code: string, token: string, songId: number) =>
+  request<RecordingGroup[]>(`${bandPath(code)}/songs/${songId}/recordings`, { headers: { 'X-Member-Token': token } })
+
+export const getPlayUrl = (code: string, token: string, recordingId: number) =>
+  request<{ url: string }>(`${bandPath(code)}/recordings/${recordingId}/play-url`, {
+    headers: { 'X-Member-Token': token },
+  })
+
+export const deleteRecording = (code: string, token: string, recordingId: number) =>
+  request<void>(`${bandPath(code)}/recordings/${recordingId}`, {
+    method: 'DELETE',
+    headers: { 'X-Member-Token': token },
+  })
+
+export const addVideoLink = (
+  code: string,
+  token: string,
+  songId: number,
+  link: { url: string; rehearsalDate: string; place: string },
+) =>
+  request<{ id: number }>(`${bandPath(code)}/songs/${songId}/video-links`, {
+    method: 'POST',
+    headers: { 'X-Member-Token': token },
+    body: JSON.stringify(link),
+  })
+
+/** FR-11: 진행률을 받으려고 fetch 대신 XMLHttpRequest로 올린다 */
+export function uploadRecording(
+  code: string,
+  token: string,
+  songId: number,
+  recording: { file: File; rehearsalDate: string; place: string },
+  onProgress: (ratio: number) => void,
+): Promise<void> {
+  const form = new FormData()
+  form.append('file', recording.file)
+  form.append('rehearsalDate', recording.rehearsalDate)
+  form.append('place', recording.place)
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${bandPath(code)}/songs/${songId}/recordings`)
+    xhr.setRequestHeader('X-Member-Token', token)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total)
+    }
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve()
+      let detail: string | undefined
+      try {
+        detail = JSON.parse(xhr.responseText)?.detail
+      } catch {
+        // 오류 본문이 JSON이 아니면 기본 문구
+      }
+      if (xhr.status === 413) detail = '100MB 이하 파일만 올릴 수 있어요'
+      reject(new ApiError(xhr.status, detail ?? '잠시 후 다시 시도해 주세요'))
+    }
+    xhr.onerror = () => reject(new ApiError(0, '올리지 못했어요. 인터넷 연결을 확인해 주세요'))
+    xhr.send(form)
+  })
+}

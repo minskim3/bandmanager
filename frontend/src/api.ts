@@ -80,3 +80,33 @@ export const saveToken = (code: string, token: string) => localStorage.setItem(t
 export const clearToken = (code: string) => localStorage.removeItem(tokenKey(code))
 
 export const inviteUrl = (code: string) => `${location.origin}/b/${code}`
+
+// FR-5: 곡 검색·후보곡. 영상 제목·썸네일은 YouTube에서 그때그때 받아온 값이다 (NFR-17)
+export type YoutubeVideo = { videoId: string; title: string; channelTitle: string; thumbnailUrl: string | null }
+export type SongStatus = 'CANDIDATE' | 'SELECTED'
+export type Song = {
+  id: number
+  videoId: string
+  title: string
+  artist: string
+  status: SongStatus
+  videoTitle: string | null
+  thumbnailUrl: string | null
+}
+
+const bandPath = (code: string) => `/api/bands/${encodeURIComponent(code)}`
+
+export const searchYoutube = (code: string, token: string, q: string) =>
+  request<YoutubeVideo[]>(`${bandPath(code)}/youtube-search?q=${encodeURIComponent(q)}`, {
+    headers: { 'X-Member-Token': token },
+  })
+
+export const getSongs = (code: string, token: string, status: SongStatus) =>
+  request<Song[]>(`${bandPath(code)}/songs?status=${status}`, { headers: { 'X-Member-Token': token } })
+
+export const addSong = (code: string, token: string, song: { videoId: string; title: string; artist: string }) =>
+  request<Song>(`${bandPath(code)}/songs`, {
+    method: 'POST',
+    headers: { 'X-Member-Token': token },
+    body: JSON.stringify(song),
+  })

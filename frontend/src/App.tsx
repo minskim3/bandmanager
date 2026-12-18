@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import AddSongPage from './pages/AddSongPage'
 import BandPage from './pages/BandPage'
 import CreateBandPage from './pages/CreateBandPage'
 
@@ -8,6 +9,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<CreateBandPage />} />
         <Route path="/b/:code" element={<BandPage />} />
+        <Route path="/b/:code/songs/new" element={<AddSongPage />} />
       </Routes>
     </BrowserRouter>
   )

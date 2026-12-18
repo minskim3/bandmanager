@@ -169,3 +169,89 @@ button {
 .danger-text {
   color: var(--danger);
 }
+
+/* FR-5: 곡 목록·검색 결과 */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+/* NFR-17: YouTube 결과·썸네일을 보여주는 곳에 출처 표시 */
+.source-label {
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-row .secondary {
+  height: 52px;
+}
+
+.song-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.song-pick {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+
+.thumb {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--divider);
+}
+
+.song-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.song-title,
+.song-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-title {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.song-meta {
+  color: var(--text-sub);
+  font-size: 13px;
+}

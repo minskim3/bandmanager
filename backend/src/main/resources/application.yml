@@ -24,6 +24,10 @@ spring:
       # 파일 100MB + multipart 경계·폼 필드 여유분
       max-request-size: 105MB
 
+# NFR-5: YouTube Data API 키는 환경 변수로만 넣는다. 비어 있으면 검색이 503
+youtube:
+  api-key: ${YOUTUBE_API_KEY:}
+
 management:
   endpoints:
     web:

@@ -520,6 +520,8 @@ button {
 
 .audio-controls .secondary {
   flex: 1;
+}
+
 /* 하위 화면 상단 바: 뒤로가기 + 제목 */
 .top-bar {
   display: flex;

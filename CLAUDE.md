@@ -46,9 +46,16 @@
 
 ## Git
 
-- 기본 브랜치 `main`. 작업은 `feat/…`, `fix/…`, `chore/…` 브랜치에서 한다.
-- 커밋 메시지는 한국어, 첫 줄 요약 + 빈 줄 + `- ` 목록 본문 (기존 커밋 형식).
-- **사용자가 요청할 때만** 커밋·push한다.
+작업 흐름: **이슈 → 브랜치 → PR → squash merge**. 이슈 하나 = 브랜치 하나 = PR 하나.
+
+- **이슈:** 작업을 시작하기 전에 `gh issue create`로 만든다. 사용자에게 묻지 않고 만들어도 된다. 제목은 PR과 같은 형식, 본문은 `.github/ISSUE_TEMPLATE/task.md` (무엇을 / 관련 요구사항 / 완료 기준).
+- **브랜치:** `main`에서 `타입/이슈번호-짧은-설명` (예: `feat/12-song-search`).
+- **타입:** `feat` 새 기능, `fix` 버그 수정, `refactor` 동작은 그대로 구조만, `test` 테스트만, `docs` 문서만, `chore` 빌드·설정·하네스·의존성.
+- **작업 중 커밋:** squash로 합쳐지므로 형식은 자유. 한국어로 무엇을 했는지 적는다.
+- **PR 제목:** `타입: 한국어 요약 (FR-n)` (예: `feat: 곡 검색 (FR-5, 6)`). squash merge하면 이 제목이 main의 커밋 메시지가 되므로 정확하게 쓴다.
+- **PR 본문:** `.github/pull_request_template.md`. 첫 줄 `Closes #이슈번호`로 merge 시 이슈를 닫는다.
+- **merge:** 사용자가 GitHub에서 squash merge한다. Claude는 merge하지 않는다. main은 PR로만 바뀐다.
+- **사용자가 요청할 때만** 커밋·push한다 (이슈 생성은 예외).
 - 턴을 끝낼 때 `.claude/hooks/stop-check.sh`(Stop 훅)가 바뀐 쪽의 테스트(backend)·빌드(frontend)를 돌리고, 실패하면 종료를 막는다. 고칠 수 없으면 사용자에게 실패 내용을 알린다.
 - 커밋 전에 `.claude/hooks/pre-commit-check.sh`가 프론트엔드 린트를 돌리고, 실패하면 커밋을 막는다. 막히면 원인을 고친다. 훅을 우회하지 않는다 (`--no-verify` 포함).
 - `.env`, 키 파일은 커밋하지 않는다. 비밀값은 환경 변수로 주입한다 (`application.yml`의 `${DB_URL:...}` 방식).

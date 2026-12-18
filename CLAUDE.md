@@ -24,8 +24,10 @@
 
 - **인증:** 초대 링크 + 닉네임 + 기기 멤버 토큰으로 둘러보기·투표·댓글. **카카오 로그인은 합주 기록 업로드·삭제에만** 요구한다 (FR-20~23).
 - **곡 추가:** YouTube Data API `search.list`로 검색해서 추가한다. 서비스 전체 하루 100회 한도라서 검색 버튼을 눌렀을 때만 호출하고, API 키는 서버에만 둔다 (FR-5). 재생은 IFrame Player API.
-- **업로드:** multipart → 서버 검증 → R2로 스트리밍. presigned URL 아님. m4a/mp3/aac만, 100MB 이하, ffmpeg 변환 없음.
-- **저장소:** Cloudflare R2 비공개 버킷, 재생은 짧은 서명 URL.
+- **업로드:** multipart → 서버 검증 → S3로 스트리밍. 업로드용 presigned URL 아님. m4a/mp3/aac만, 100MB 이하, ffmpeg 변환 없음.
+- **저장소:** AWS S3 비공개 버킷(서울), 재생은 짧은 서명(presigned) URL. 재생 트래픽이 매달 100GB를 넘으면 CloudFront를 붙인다.
+- **배포:** AWS Lightsail 1GB 서버 한 대에 Caddy(HTTPS·정적 파일·`/api` 프록시) + Spring Boot + PostgreSQL. 빌드는 GitHub Actions에서 하고 서버에서 빌드하지 않는다 (CPU 버스트 크레딧).
+- **백업:** Lightsail 자동 스냅샷 + 매일 `pg_dump` → S3 (30일 보관).
 - **비용:** 월 서버비 2만원 이하 (NFR-9). 비용이 늘어나는 선택은 먼저 사용자에게 묻는다.
 - 일정이 짧다(1~2주 내 출시). 추측성 추상화·설정·확장 포인트를 만들지 않는다.
 

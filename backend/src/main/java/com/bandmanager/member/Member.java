@@ -1,6 +1,8 @@
 package com.bandmanager.member;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -17,6 +19,9 @@ public class Member {
 
 	private String nickname;
 
+	@Enumerated(EnumType.STRING)
+	private Session session;
+
 	private Long accountId;
 
 	private Instant createdAt;
@@ -24,9 +29,10 @@ public class Member {
 	protected Member() {
 	}
 
-	Member(Long bandId, String nickname) {
+	Member(Long bandId, String nickname, Session session) {
 		this.bandId = bandId;
 		this.nickname = nickname;
+		this.session = session;
 		this.createdAt = Instant.now();
 	}
 
@@ -40,6 +46,10 @@ public class Member {
 
 	public String getNickname() {
 		return nickname;
+	}
+
+	public Session getSession() {
+		return session;
 	}
 
 	public Long getAccountId() {

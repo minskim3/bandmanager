@@ -196,7 +196,7 @@ class VoteApiTest {
 
 	private String join(String code, String nickname) throws Exception {
 		String joined = mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"nickname\": \"%s\"}".formatted(nickname)))
+			.content("{\"nickname\": \"%s\", \"session\": \"DRUM\"}".formatted(nickname)))
 			.andExpect(status().isCreated())
 			.andReturn()
 			.getResponse()

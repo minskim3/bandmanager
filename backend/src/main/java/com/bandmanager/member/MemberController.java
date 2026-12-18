@@ -5,7 +5,9 @@ import com.bandmanager.auth.AccountService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,14 +36,24 @@ class MemberController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	JoinResponse join(@PathVariable String code, @Valid @RequestBody JoinRequest request) {
-		MemberService.Joined joined = memberService.join(code, request.nickname());
+		MemberService.Joined joined = memberService.join(code, request.nickname(), request.session());
 		return new JoinResponse(joined.member().getId(), joined.member().getNickname(), joined.token());
+	}
+
+	// FR-24
+	@GetMapping
+	List<MemberResponse> list(@PathVariable String code,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		return memberService.members(code, token)
+			.stream()
+			.map(member -> new MemberResponse(member.getId(), member.getNickname(), member.getSession()))
+			.toList();
 	}
 
 	@GetMapping("/me")
 	MemberResponse me(@PathVariable String code, @RequestHeader(name = TOKEN_HEADER, required = false) String token) {
 		Member member = memberService.authenticate(code, token);
-		return new MemberResponse(member.getId(), member.getNickname());
+		return new MemberResponse(member.getId(), member.getNickname(), member.getSession());
 	}
 
 	// FR-22: 멤버 토큰 + 카카오 로그인 세션이 둘 다 있어야 한다
@@ -53,7 +65,7 @@ class MemberController {
 		return new LinkResponse(linked.member().getId(), linked.member().getNickname(), linked.token());
 	}
 
-	record JoinRequest(@NotBlank @Size(max = 12) String nickname) {
+	record JoinRequest(@NotBlank @Size(max = 12) String nickname, @NotNull Session session) {
 	}
 
 	record JoinResponse(Long memberId, String nickname, String token) {
@@ -63,7 +75,8 @@ class MemberController {
 	record LinkResponse(Long memberId, String nickname, String token) {
 	}
 
-	record MemberResponse(Long memberId, String nickname) {
+	/** session: FR-3 이전에 들어온 멤버는 null */
+	record MemberResponse(Long memberId, String nickname, Session session) {
 	}
 
 }

@@ -148,7 +148,7 @@ class AccountLinkApiTest {
 
 	private Joined join(String code, String nickname) throws Exception {
 		String body = mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"nickname\": \"" + nickname + "\"}"))
+			.content("{\"nickname\": \"" + nickname + "\", \"session\": \"DRUM\"}"))
 			.andExpect(status().isCreated())
 			.andReturn()
 			.getResponse()

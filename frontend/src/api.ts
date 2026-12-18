@@ -92,6 +92,8 @@ export type Song = {
   status: SongStatus
   videoTitle: string | null
   thumbnailUrl: string | null
+  voteCount: number
+  myVote: boolean
 }
 
 const bandPath = (code: string) => `/api/bands/${encodeURIComponent(code)}`
@@ -101,8 +103,24 @@ export const searchYoutube = (code: string, token: string, q: string) =>
     headers: { 'X-Member-Token': token },
   })
 
-export const getSongs = (code: string, token: string, status: SongStatus) =>
-  request<Song[]>(`${bandPath(code)}/songs?status=${status}`, { headers: { 'X-Member-Token': token } })
+// 합주곡·후보곡을 한 번에 받는다. 득표순, 같으면 먼저 추가된 곡이 위 (FR-10)
+export const getSongs = (code: string, token: string) =>
+  request<Song[]>(`${bandPath(code)}/songs`, { headers: { 'X-Member-Token': token } })
+
+// FR-8
+export const voteSong = (code: string, token: string, songId: number, vote: boolean) =>
+  request<void>(`${bandPath(code)}/songs/${songId}/vote`, {
+    method: vote ? 'PUT' : 'DELETE',
+    headers: { 'X-Member-Token': token },
+  })
+
+// FR-9
+export const selectSong = (code: string, token: string, songId: number) =>
+  request<void>(`${bandPath(code)}/songs/${songId}`, {
+    method: 'PATCH',
+    headers: { 'X-Member-Token': token },
+    body: JSON.stringify({ status: 'SELECTED' }),
+  })
 
 export const addSong = (code: string, token: string, song: { videoId: string; title: string; artist: string }) =>
   request<Song>(`${bandPath(code)}/songs`, {

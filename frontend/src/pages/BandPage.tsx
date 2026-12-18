@@ -12,7 +12,7 @@ import {
   type Member,
 } from '../api'
 import AccountSection from '../components/AccountSection'
-import CandidateSongs from '../components/CandidateSongs'
+import SongTabs from '../components/SongTabs'
 import InviteLink from '../components/InviteLink'
 
 const MAX_NICKNAME = 12
@@ -88,7 +88,7 @@ export default function BandPage() {
         <p className="sub">{state.me.nickname}(으)로 들어왔어요</p>
       </div>
       <div className="divider" />
-      <CandidateSongs code={state.band.code} />
+      <SongTabs code={state.band.code} />
       <div className="divider" />
       <section className="field">
         멤버 초대

@@ -60,7 +60,8 @@ export default function QueuePlayer({ session, onClose }: { session: PlaySession
               setNotice(`'${queue[indexRef.current].title}'은(는) 재생할 수 없어서 건너뛰었어요`)
               goRef.current(indexRef.current + directionRef.current)
             },
-            onAutoplayBlocked: () => setNotice('브라우저가 자동 재생을 막았어요. 영상의 재생 버튼을 눌러 주세요'),
+            // 휴대폰 브라우저는 영상을 바로 틀지 못하게 할 때가 있다. 그때는 영상 위의 재생 버튼을 누르면 된다
+            onAutoplayBlocked: () => setNotice('영상 가운데의 재생 버튼을 눌러 들어 보세요'),
           },
         })
       })

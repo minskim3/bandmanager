@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { addSong, loadToken, searchYoutube, type YoutubeVideo } from '../api'
 import Thumbnail from '../components/Thumbnail'
+import TopBar from '../components/TopBar'
 
 const MAX_TITLE = 100
 const MAX_ARTIST = 50
@@ -39,6 +40,7 @@ function SearchView({
   const [results, setResults] = useState<YoutubeVideo[] | null>(null)
   const [error, setError] = useState('')
   const [searching, setSearching] = useState(false)
+  const navigate = useNavigate()
   const trimmed = query.trim()
 
   // FR-5.1: 검색 버튼(또는 Enter)을 눌렀을 때만 검색한다. FR-5.6: 빈 검색어는 보내지 않는다
@@ -58,7 +60,7 @@ function SearchView({
 
   return (
     <main className="page">
-      <h1>곡 추가</h1>
+      <TopBar title="곡 추가" onBack={() => navigate(`/b/${code}`)} />
       <form className="field" onSubmit={search}>
         <div className="search-row">
           <input
@@ -130,7 +132,8 @@ function SongForm({
 
   return (
     <form className="page" onSubmit={submit}>
-      <h1>곡 정보 입력</h1>
+      {/* 뒤로가면 검색 결과로 돌아간다 */}
+      <TopBar title="곡 정보 입력" onBack={onBack} />
       <div className="field">
         <span className="source-label">고른 영상 · YouTube</span>
         <div className="song-row">

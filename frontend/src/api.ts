@@ -1,6 +1,18 @@
 export type Band = { code: string; name: string }
 export type Member = { memberId: number; nickname: string }
 export type Joined = Member & { token: string }
+// FR-3: 입장할 때 고르는 파트. 순서대로 선택지에 보인다
+export const SESSIONS = [
+  { value: 'VOCAL', label: '보컬' },
+  { value: 'GUITAR', label: '기타' },
+  { value: 'BASS', label: '베이스' },
+  { value: 'DRUM', label: '드럼' },
+  { value: 'KEYBOARD', label: '키보드' },
+  { value: 'ETC', label: '그 외' },
+] as const
+export type Session = (typeof SESSIONS)[number]['value']
+// session: FR-3 이전에 들어온 멤버는 null
+export type BandMember = Member & { session: Session | null }
 export type Account = { accountId: number; nickname: string | null }
 // token: 이 기기가 다른 멤버로 바뀌었을 때만 온다 (FR-22.2)
 export type Linked = Member & { token: string | null }
@@ -32,11 +44,15 @@ export const createBand = (name: string) =>
 
 export const getBand = (code: string) => request<Band>(`/api/bands/${encodeURIComponent(code)}`)
 
-export const joinBand = (code: string, nickname: string) =>
+export const joinBand = (code: string, nickname: string, session: Session) =>
   request<Joined>(`/api/bands/${encodeURIComponent(code)}/members`, {
     method: 'POST',
-    body: JSON.stringify({ nickname }),
+    body: JSON.stringify({ nickname, session }),
   })
+
+// FR-24: 입장한 순서
+export const getMembers = (code: string, token: string) =>
+  request<BandMember[]>(`/api/bands/${encodeURIComponent(code)}/members`, { headers: { 'X-Member-Token': token } })
 
 export const getMe = (code: string, token: string) =>
   request<Member>(`/api/bands/${encodeURIComponent(code)}/members/me`, {

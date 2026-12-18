@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,7 @@ public class MemberService {
 	}
 
 	@Transactional
-	Joined join(String bandCode, String rawNickname) {
+	Joined join(String bandCode, String rawNickname, Session session) {
 		Band band = bandService.getByCode(bandCode);
 		String nickname = rawNickname.strip();
 		if (memberRepository.existsByBandIdAndNickname(band.getId(), nickname)) {
@@ -41,7 +42,7 @@ public class MemberService {
 		}
 		Member member;
 		try {
-			member = memberRepository.saveAndFlush(new Member(band.getId(), nickname));
+			member = memberRepository.saveAndFlush(new Member(band.getId(), nickname, session));
 		}
 		catch (DataIntegrityViolationException e) {
 			throw duplicateNickname();
@@ -114,6 +115,13 @@ public class MemberService {
 
 	private static ResponseStatusException unauthorized() {
 		return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이 밴드에 입장한 기기가 아니에요");
+	}
+
+	/** FR-24: 입장한 순서 */
+	@Transactional(readOnly = true)
+	List<Member> members(String bandCode, String token) {
+		Member me = authenticate(bandCode, token);
+		return memberRepository.findByBandIdOrderById(me.getBandId());
 	}
 
 	record Joined(Member member, String token) {

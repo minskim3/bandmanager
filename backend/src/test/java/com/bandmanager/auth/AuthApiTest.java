@@ -266,7 +266,7 @@ class AuthApiTest {
 
 	private String join(String code, String nickname) throws Exception {
 		String body = mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"nickname\": \"" + nickname + "\"}")).andReturn().getResponse().getContentAsString();
+			.content("{\"nickname\": \"" + nickname + "\", \"session\": \"DRUM\"}")).andReturn().getResponse().getContentAsString();
 		return JsonPath.read(body, "$.token");
 	}
 

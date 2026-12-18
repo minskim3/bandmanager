@@ -8,7 +8,7 @@
 
 ```
 Band          id, code(초대 링크용 랜덤 문자열), name, createdAt
- ├ Member     id, bandId, nickname, tokenHash, accountId(nullable), createdAt
+ ├ Member     id, bandId, nickname, session, tokenHash, accountId(nullable), createdAt
  │              -- (bandId, nickname) unique, (bandId, accountId) unique
  └ Song       id, bandId, youtubeVideoId, title, artist, status(CANDIDATE | SELECTED),
               submittedBy(memberId), createdAt
@@ -53,7 +53,8 @@ Account       id, kakaoId(unique), kakaoNickname, createdAt
 |---|---|---|---|---|
 | POST | `/api/bands` | - | 밴드 생성 → `code` | 1 |
 | GET | `/api/bands/{code}` | - | 밴드 정보 | 2 |
-| POST | `/api/bands/{code}/members` | - | 닉네임으로 입장 → 멤버 토큰 | 3 |
+| POST | `/api/bands/{code}/members` | - | 닉네임·세션으로 입장 → 멤버 토큰 | 3 |
+| GET | `/api/bands/{code}/members` | 멤버 | 멤버 목록 (입장 순서, 세션 포함) | 24 |
 | GET | `/api/bands/{code}/members/me` | 멤버 | 내 멤버 정보 (기기 토큰 확인) | 4 |
 | GET | `/api/bands/{code}/youtube-search?q=` | 멤버 | 유튜브 영상 검색 (최대 10개) | 5 |
 | GET | `/api/bands/{code}/songs?status=` | 멤버 | 곡 목록 (득표수, 내 투표 여부, 영상 제목·썸네일) | 5, 8, 10 |

@@ -1,5 +1,6 @@
 package com.bandmanager.member;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,7 +28,7 @@ class MemberApiTest {
 
 	@Test
 	@Tag("FR-3")
-	void 닉네임만으로_입장하면_멤버_토큰을_받는다() throws Exception {
+	void 닉네임과_세션으로_입장하면_멤버_토큰을_받는다() throws Exception {
 		String code = createBand();
 
 		join(code, "  민서  ")
@@ -46,6 +47,15 @@ class MemberApiTest {
 		join(code, "\u3000\u3000").andExpect(status().isBadRequest());
 		join(code, "가".repeat(13)).andExpect(status().isBadRequest());
 		join(code, "가".repeat(12)).andExpect(status().isCreated());
+	}
+
+	@Test
+	@Tag("FR-3")
+	void 세션을_고르지_않았거나_목록에_없는_세션이면_400() throws Exception {
+		String code = createBand();
+
+		joinWith(code, "{\"nickname\": \"민서\"}").andExpect(status().isBadRequest());
+		joinWith(code, "{\"nickname\": \"민서\", \"session\": \"TRUMPET\"}").andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -86,6 +96,21 @@ class MemberApiTest {
 	}
 
 	@Test
+	@Tag("FR-24")
+	void 멤버_목록을_입장한_순서로_보여주고_다른_밴드_멤버는_섞이지_않는다() throws Exception {
+		String code = createBand();
+		String token = token(join(code, "민서"));
+		joinWith(code, "{\"nickname\": \"지우\", \"session\": \"BASS\"}").andExpect(status().isCreated());
+		join(createBand(), "다른밴드").andExpect(status().isCreated());
+
+		mvc.perform(get("/api/bands/{code}/members", code).header("X-Member-Token", token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[*].nickname", contains("민서", "지우")))
+			.andExpect(jsonPath("$[*].session", contains("DRUM", "BASS")));
+		mvc.perform(get("/api/bands/{code}/members", code)).andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	@Tag("NFR-1")
 	void 다른_밴드의_토큰으로는_내_멤버를_확인할_수_없다() throws Exception {
 		String bandA = createBand();
@@ -104,8 +129,11 @@ class MemberApiTest {
 	}
 
 	private ResultActions join(String code, String nickname) throws Exception {
-		return mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"nickname\": \"" + nickname + "\"}"));
+		return joinWith(code, "{\"nickname\": \"" + nickname + "\", \"session\": \"DRUM\"}");
+	}
+
+	private ResultActions joinWith(String code, String body) throws Exception {
+		return mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON).content(body));
 	}
 
 	private String token(ResultActions joined) throws Exception {

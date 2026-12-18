@@ -237,7 +237,7 @@ class SongApiTest {
 		String code = JsonPath.read(created, "$.code");
 		String joined = mvc
 			.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON).content("""
-					{"nickname": "민서"}
+					{"nickname": "민서", "session": "DRUM"}
 					"""))
 			.andExpect(status().isCreated())
 			.andReturn()

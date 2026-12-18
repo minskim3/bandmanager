@@ -17,7 +17,6 @@ type YtPlayerOptions = {
   events: {
     onStateChange?: (event: { data: number }) => void
     onError?: (event: { data: number }) => void
-    onAutoplayBlocked?: () => void
   }
 }
 

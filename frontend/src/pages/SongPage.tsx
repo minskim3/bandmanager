@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   ApiError,
   addVideoLink,
@@ -19,6 +19,7 @@ import {
   type Song,
 } from '../api'
 import AudioPlayer from '../components/AudioPlayer'
+import TopBar from '../components/TopBar'
 import { linkKakaoAccount } from '../kakaoLink'
 
 type FormKind = 'audio' | 'video'
@@ -50,6 +51,7 @@ export default function SongPage() {
 }
 
 function SongRecords({ code, songId }: { code: string; songId: number }) {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [song, setSong] = useState<Song | null | undefined>(undefined)
   const [groups, setGroups] = useState<RecordingGroup[] | null>(null)
@@ -146,13 +148,14 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
     await reload()
   }
 
+  function goHome() {
+    navigate(`/b/${code}`)
+  }
+
   if (song === null) {
     return (
       <main className="page">
-        <Link className="back-link" to={`/b/${code}`}>
-          밴드 홈으로
-        </Link>
-        <h1>곡을 찾을 수 없어요</h1>
+        <TopBar title="곡을 찾을 수 없어요" onBack={goHome} />
       </main>
     )
   }
@@ -164,10 +167,7 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
         <AudioPlayer key={playing.id} url={playing.url} label={playing.label} onClose={() => setPlaying(null)} />
       )}
       <div>
-        <Link className="back-link" to={`/b/${code}`}>
-          밴드 홈으로
-        </Link>
-        <h1>{song?.title ?? ''}</h1>
+        <TopBar title={song?.title ?? ''} onBack={goHome} />
         <p className="sub">{song?.artist ?? ''}</p>
       </div>
       {error && <p className="error">{error}</p>}

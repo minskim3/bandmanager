@@ -418,15 +418,6 @@ button {
   text-decoration: none;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text-sub);
-  font-size: 14px;
-  text-decoration: none;
-}
-
 .record-group {
   display: flex;
   flex-direction: column;

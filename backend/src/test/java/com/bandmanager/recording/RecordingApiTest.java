@@ -285,7 +285,7 @@ class RecordingApiTest {
 
 	private Member linkedMember(String code, String nickname) throws Exception {
 		String joined = mvc.perform(post("/api/bands/{code}/members", code).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"nickname\": \"%s\"}".formatted(nickname))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+			.content("{\"nickname\": \"%s\", \"session\": \"DRUM\"}".formatted(nickname))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		String token = JsonPath.read(joined, "$.token");
 		MockHttpSession session = loggedIn();
 		mvc.perform(post("/api/bands/{code}/members/me/account", code).header("X-Member-Token", token).session(session))

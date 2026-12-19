@@ -2,6 +2,7 @@ package com.bandmanager.recording;
 
 import com.bandmanager.auth.Account;
 import com.bandmanager.auth.AccountService;
+import com.bandmanager.comment.CommentService;
 import com.bandmanager.member.Member;
 import com.bandmanager.member.MemberService;
 import com.bandmanager.song.Song;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,6 +29,8 @@ class RecordingService {
 
 	/** NFR-3: 합주 녹음 1시간 ≈ 60MB 기준 */
 	static final long MAX_FILE_SIZE = 100L * 1024 * 1024;
+
+	static final int RECENT_COUNT = 4;
 
 	private static final Logger log = LoggerFactory.getLogger(RecordingService.class);
 
@@ -40,13 +44,16 @@ class RecordingService {
 
 	private final SongService songService;
 
+	private final CommentService commentService;
+
 	RecordingService(RecordingRepository recordingRepository, RecordingStorage storage, MemberService memberService,
-			AccountService accountService, SongService songService) {
+			AccountService accountService, SongService songService, CommentService commentService) {
 		this.recordingRepository = recordingRepository;
 		this.storage = storage;
 		this.memberService = memberService;
 		this.accountService = accountService;
 		this.songService = songService;
+		this.commentService = commentService;
 	}
 
 	/** FR-11: 검사 → S3 저장 → DB 저장. DB 저장이 실패하면 올린 파일을 지운다 (NFR-11). */
@@ -87,11 +94,17 @@ class RecordingService {
 		Member me = memberService.authenticate(bandCode, token);
 		Song song = songService.findBandSong(me, songId);
 		List<Recording> recordings = recordingRepository.findBySongId(song.getId());
-		Map<Long, String> nicknames = recordingRepository
-			.findNicknames(recordings.stream().map(Recording::getMemberId).distinct().toList())
-			.stream()
-			.collect(Collectors.toMap(RecordingRepository.Nickname::getId, RecordingRepository.Nickname::getNickname));
-		return new Timeline(RecordingTimeline.of(recordings), nicknames, me);
+		return new Timeline(RecordingTimeline.of(recordings),
+				nicknames(recordings.stream().map(Recording::getMemberId).distinct().toList()), me);
+	}
+
+	/** FR-14: 밴드 홈에 보여줄 최근 녹음 4개와 각 녹음의 마지막 댓글 */
+	Recent recent(String bandCode, String token) {
+		Member me = memberService.authenticate(bandCode, token);
+		List<RecordingRepository.Recent> recordings = recordingRepository.findRecent(me.getBandId(), Limit.of(RECENT_COUNT));
+		return new Recent(recordings,
+				nicknames(recordings.stream().map(RecordingRepository.Recent::getMemberId).distinct().toList()),
+				commentService.lastComments(recordings.stream().map(RecordingRepository.Recent::getId).toList()));
 	}
 
 	/** FR-15 */
@@ -149,6 +162,12 @@ class RecordingService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "m4a·mp3·aac 녹음 파일만 올릴 수 있어요"));
 	}
 
+	private Map<Long, String> nicknames(List<Long> memberIds) {
+		return recordingRepository.findNicknames(memberIds)
+			.stream()
+			.collect(Collectors.toMap(RecordingRepository.Nickname::getId, RecordingRepository.Nickname::getNickname));
+	}
+
 	private Recording bandRecording(Member me, Long recordingId) {
 		return recordingRepository.findInBand(recordingId, me.getBandId()).orElseThrow(RecordingService::recordingNotFound);
 	}
@@ -171,6 +190,10 @@ class RecordingService {
 	}
 
 	private record Uploader(Member member, Account account) {
+	}
+
+	record Recent(List<RecordingRepository.Recent> recordings, Map<Long, String> nicknames,
+			Map<Long, CommentService.LastComment> lastComments) {
 	}
 
 	record Timeline(List<RecordingTimeline.DateGroup> groups, Map<Long, String> nicknames, Member me) {

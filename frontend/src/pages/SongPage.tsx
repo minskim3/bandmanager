@@ -10,8 +10,8 @@ import {
   getRecordings,
   getSongs,
   KAKAO_LOGIN_FLAG,
-  kakaoLoginUrl,
   loadToken,
+  loginPath,
   MAX_RECORDING_BYTES,
   RECORDING_EXTENSIONS,
   uploadRecording,
@@ -120,9 +120,9 @@ function SongRecords({ code, songId }: { code: string; songId: number }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, songId])
 
-  // FR-21: 로그인하고 돌아오면 이 화면으로 온다. kind가 있으면 그 양식을 다시 연다
+  // FR-21: 로그인 화면으로 보낸다. 로그인하고 돌아오면 이 화면으로 오고, kind가 있으면 그 양식을 다시 연다
   function goLogin(kind?: FormKind) {
-    location.href = kakaoLoginUrl(`/b/${code}/songs/${songId}${kind ? `?${UPLOAD_PARAM}=${kind}` : ''}`)
+    navigate(loginPath(`/b/${code}/songs/${songId}${kind ? `?${UPLOAD_PARAM}=${kind}` : ''}`))
   }
 
   // FR-21: 올리기를 누른 순간 로그인을 요구한다. 로그인돼 있으면 이 기기의 멤버와 연결한 뒤 양식을 연다 (FR-22)

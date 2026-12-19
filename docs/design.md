@@ -37,8 +37,9 @@ Account       id, kakaoId(unique), kakaoNickname, createdAt
 계정 연결 흐름 (FR-21, 22):
 
 ```
-"합주 녹음 올리기" → 세션 없음 → /api/auth/kakao/login?returnTo=업로드 화면
-→ 카카오 → /api/auth/kakao/callback → Account 찾거나 만들기, 세션 발급 → returnTo로 이동
+"합주 녹음 올리기" → 세션 없음 → 로그인 화면(/login?returnTo=업로드 화면) → 카카오 로그인 버튼
+→ /api/auth/kakao/login?returnTo=… → 카카오 → /api/auth/kakao/callback → Account 찾거나 만들기, 세션 발급 → returnTo로 이동
+콜백 실패(state 불일치, 카카오 통신 실패) → /login?error=1&returnTo=… 로 보내 "다시 로그인해 주세요" 안내
 → 프론트가 POST /api/bands/{code}/members/me/account 호출
    - 이 밴드에 연결된 멤버가 없음  → 지금 멤버와 연결 (FR-22.1)
    - 이 밴드의 다른 멤버와 연결됨  → 그 멤버의 새 토큰을 돌려줌, 프론트가 기기 토큰 교체 (FR-22.2)

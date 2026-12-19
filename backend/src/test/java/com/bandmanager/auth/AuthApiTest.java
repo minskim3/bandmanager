@@ -98,15 +98,24 @@ class AuthApiTest {
 
 	@Test
 	@Tag("FR-20")
-	void state가_다르거나_없거나_세션이_없으면_400() throws Exception {
-		MockHttpSession session = startLogin("/");
+	void state가_다르거나_없으면_계정_연결_표시를_빼고_로그인_화면으로_보낸다() throws Exception {
+		// 로그인 화면에서 뒤로 가도 세션에 남은 예전 로그인으로 계정을 연결하지 않아야 한다 (FR-22)
+		MockHttpSession session = startLogin("/b/abc?upload=audio&kakaoLogin=1");
+		String expected = "/login?error=1&returnTo=%2Fb%2Fabc%3Fupload%3Daudio";
 
 		mvc.perform(get("/api/auth/kakao/callback").session(session).param("code", "c").param("state", "wrong"))
-			.andExpect(status().isBadRequest());
+			.andExpect(status().isFound())
+			.andExpect(redirectedUrl(expected));
 		mvc.perform(get("/api/auth/kakao/callback").session(session).param("code", "c"))
-			.andExpect(status().isBadRequest());
-		mvc.perform(get("/api/auth/kakao/callback").param("code", "c").param("state", state(session)))
-			.andExpect(status().isBadRequest());
+			.andExpect(redirectedUrl(expected));
+	}
+
+	@Test
+	@Tag("FR-20")
+	void 세션이_없으면_돌아올_곳_없이_로그인_화면으로_보낸다() throws Exception {
+		mvc.perform(get("/api/auth/kakao/callback").param("code", "c").param("state", "s"))
+			.andExpect(status().isFound())
+			.andExpect(redirectedUrl("/login?error=1"));
 	}
 
 	@Test
@@ -119,7 +128,7 @@ class AuthApiTest {
 			.andExpect(status().isFound());
 
 		mvc.perform(get("/api/auth/kakao/callback").session(session).param("code", "auth-code").param("state", state))
-			.andExpect(status().isBadRequest());
+			.andExpect(redirectedUrl("/login?error=1"));
 	}
 
 	@Test
@@ -146,13 +155,13 @@ class AuthApiTest {
 
 	@Test
 	@Tag("FR-20")
-	void 카카오_로그인이_실패하면_502이고_로그인되지_않는다() throws Exception {
+	void 카카오_로그인이_실패하면_로그인_화면으로_보내고_로그인되지_않는다() throws Exception {
 		given(kakaoClient.fetchUser("auth-code"))
 			.willThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "카카오 로그인에 실패했어요. 다시 시도해 주세요"));
-		MockHttpSession session = startLogin("/");
+		MockHttpSession session = startLogin("/b/abc?kakaoLogin=1");
 
 		mvc.perform(get("/api/auth/kakao/callback").session(session).param("code", "auth-code")
-			.param("state", state(session))).andExpect(status().isBadGateway());
+			.param("state", state(session))).andExpect(redirectedUrl("/login?error=1&returnTo=%2Fb%2Fabc"));
 		mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
 	}
 

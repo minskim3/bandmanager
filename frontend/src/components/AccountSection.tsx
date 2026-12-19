@@ -5,13 +5,15 @@ import { linkKakaoAccount } from '../kakaoLink'
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요')
 
-// FR-22, FR-23: 카카오로 로그인한 경우에만 보인다. 로그인 버튼은 두지 않는다 (FR-21)
+// FR-22, FR-23: 카카오로 로그인한 경우에만 보인다. 로그인 버튼은 밴드 홈 오른쪽 위에 있다 (FR-21)
 export default function AccountSection({
   code,
   onMemberChange,
+  onLoggedInChange,
 }: {
   code: string
   onMemberChange: (me: Member) => void
+  onLoggedInChange: (loggedIn: boolean) => void
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [account, setAccount] = useState<Account | null>(null)
@@ -34,9 +36,14 @@ export default function AccountSection({
     }
     async function load() {
       try {
-        const me = await getAuthMe()
+        // 로그인 여부를 확인하지 못했으면 다시 로그인할 수 있게 로그인 버튼을 보여준다
+        const me = await getAuthMe().catch((err) => {
+          if (!cancelled) onLoggedInChange(false)
+          throw err
+        })
         if (cancelled) return
         setAccount(me)
+        onLoggedInChange(me !== null)
         if (me && returnedFromLogin) {
           const member = await linkKakaoAccount(code)
           if (!cancelled) onMemberChange(member)
@@ -59,6 +66,7 @@ export default function AccountSection({
     try {
       await action()
       setAccount(null)
+      onLoggedInChange(false)
       setConfirming(false)
     } catch (err) {
       setError(errorMessage(err))

@@ -8,6 +8,7 @@ import {
   getMembers,
   joinBand,
   loadToken,
+  loginPath,
   saveToken,
   SESSIONS,
   type Band,
@@ -92,6 +93,8 @@ export default function BandPage() {
 // FR-10: 첫 화면에 합주곡/후보곡이 바로 보이게. 초대 링크(FR-2)는 맨 위 "초대" 버튼으로, 계정은 맨 아래로
 function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberChange: (me: Member) => void }) {
   const [inviting, setInviting] = useState(false)
+  // null: 아직 확인 중. 확인 전에는 로그인 버튼을 보이지 않는다
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
   const [members, setMembers] = useState<BandMember[] | null>(null)
   const navigate = useNavigate()
 
@@ -114,9 +117,17 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
           <h1>{band.name}</h1>
           {members && <p className="sub">멤버 {members.length}명</p>}
         </div>
-        <button type="button" className="secondary" aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
-          {inviting ? '닫기' : '초대'}
-        </button>
+        <div className="home-actions">
+          {/* FR-21: 로그인 안 했으면 오른쪽 위에서 바로 로그인할 수 있다. 끝나면 밴드 홈으로 돌아와 멤버와 연결한다 (FR-22) */}
+          {loggedIn === false && (
+            <button type="button" className="secondary" onClick={() => navigate(loginPath(`/b/${band.code}`))}>
+              로그인
+            </button>
+          )}
+          <button type="button" className="secondary" aria-expanded={inviting} onClick={() => setInviting(!inviting)}>
+            {inviting ? '닫기' : '초대'}
+          </button>
+        </div>
       </header>
       {/* FR-24: 이 밴드의 멤버. 나를 구분해 보여준다 */}
       {members && (
@@ -149,7 +160,7 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
       <RecentRecordings code={band.code} />
       <div className="divider" />
       <SongTabs code={band.code} />
-      <AccountSection code={band.code} onMemberChange={onMemberChange} />
+      <AccountSection code={band.code} onMemberChange={onMemberChange} onLoggedInChange={setLoggedIn} />
       <div className="bottom-cta">
         <button type="button" className="primary" onClick={() => navigate(`/b/${band.code}/songs/new`)}>
           곡 추가

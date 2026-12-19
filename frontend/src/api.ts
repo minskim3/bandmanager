@@ -82,6 +82,9 @@ export const linkAccount = (code: string, token: string) =>
 // 카카오 로그인이 끝나면 돌아올 곳. 이 표시가 붙어 돌아오면 멤버와 계정을 연결한다 (FR-22)
 export const KAKAO_LOGIN_FLAG = 'kakaoLogin'
 
+/** 로그인 화면(LoginPage). returnTo: 로그인이 끝나면 돌아올 이 사이트 안의 경로 (FR-21) */
+export const loginPath = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}`
+
 /** returnTo: 로그인 후 돌아올 이 사이트 안의 경로. 연결 표시(?kakaoLogin=1)를 붙여 보낸다 */
 export const kakaoLoginUrl = (returnTo: string) => {
   const back = new URL(returnTo, location.origin)

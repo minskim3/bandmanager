@@ -61,8 +61,9 @@ class AuthController {
 			@RequestParam(required = false) String state, HttpServletRequest request) {
 		HttpSession session = request.getSession(false);
 		Object expected = session == null ? null : session.getAttribute(SESSION_STATE);
+		// 새로고침·뒤로 가기·두 탭에서 동시 로그인이면 state가 맞지 않는다. JSON 대신 로그인 화면으로 보낸다
 		if (state == null || !state.equals(expected)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "로그인 요청이 만료됐어요. 다시 시도해 주세요");
+			return redirect(loginFailed(session == null ? null : (String) session.getAttribute(SESSION_RETURN_TO)));
 		}
 		session.removeAttribute(SESSION_STATE);
 		String returnTo = (String) session.getAttribute(SESSION_RETURN_TO);
@@ -70,13 +71,16 @@ class AuthController {
 		// 사용자가 카카오 동의 화면에서 취소하면 code 없이 error와 함께 돌아온다.
 		// 세션에 예전 로그인이 남아 있을 수 있으니, 계정 연결 표시를 빼서 연결하지 않게 한다 (FR-22)
 		if (code == null) {
-			String withoutFlag = UriComponentsBuilder.fromUriString(returnTo)
-				.replaceQueryParam(KAKAO_LOGIN_FLAG)
-				.build()
-				.toUriString();
-			return redirect(URI.create(withoutFlag));
+			return redirect(URI.create(withoutLoginFlag(returnTo)));
 		}
-		Account account = accountService.findOrCreate(kakaoClient.fetchUser(code));
+		KakaoClient.KakaoUser user;
+		try {
+			user = kakaoClient.fetchUser(code);
+		}
+		catch (ResponseStatusException e) {
+			return redirect(loginFailed(returnTo));
+		}
+		Account account = accountService.findOrCreate(user);
 		// 세션 고정 공격 방지: 로그인하면 세션 ID를 바꾼다
 		request.changeSessionId();
 		session.setAttribute(AccountService.SESSION_ACCOUNT_ID, account.getId());
@@ -124,6 +128,23 @@ class AuthController {
 		catch (IllegalArgumentException e) {
 			return "/";
 		}
+	}
+
+	private static String withoutLoginFlag(String returnTo) {
+		return UriComponentsBuilder.fromUriString(returnTo).replaceQueryParam(KAKAO_LOGIN_FLAG).build().toUriString();
+	}
+
+	/**
+	 * 로그인 화면(frontend LoginPage)에 실패 안내를 띄우고, 다시 로그인하면 returnTo로 돌아가게 한다.
+	 * 로그인 화면의 뒤로가기가 예전 로그인으로 계정을 연결하지 않도록 연결 표시는 뺀다 (FR-22)
+	 */
+	private static URI loginFailed(String returnTo) {
+		UriComponentsBuilder login = UriComponentsBuilder.fromPath("/login").queryParam("error", "1");
+		if (returnTo == null) {
+			return login.build().toUri();
+		}
+		// returnTo 안의 ?, & 까지 인코딩하려면 변수로 넘겨야 한다
+		return login.queryParam("returnTo", "{returnTo}").encode().buildAndExpand(withoutLoginFlag(returnTo)).toUri();
 	}
 
 	private String newState() {

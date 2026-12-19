@@ -56,8 +56,13 @@
 - **작업 중 커밋:** squash로 합쳐지므로 형식은 자유. 한국어로 무엇을 했는지 적는다.
 - **PR 제목:** `타입: 한국어 요약 (FR-n)` (예: `feat: 곡 검색 (FR-5, 6)`). squash merge하면 이 제목이 main의 커밋 메시지가 되므로 정확하게 쓴다.
 - **PR 본문:** `.github/pull_request_template.md`. 첫 줄 `Closes #이슈번호`로 merge 시 이슈를 닫는다.
-- **merge:** 사용자가 GitHub에서 squash merge한다. Claude는 merge하지 않는다. main은 PR로만 바뀐다.
-- **사용자가 요청할 때만** 커밋·push한다 (이슈 생성은 예외).
+- **merge:** main은 PR로만 바뀐다. 아래 "멈출 이유"가 하나도 없으면 Claude가 PR을 연 뒤 바로 `gh pr merge --squash --delete-branch`로 merge하고, 무엇을 merge했는지 보고한다. 하나라도 있으면 merge하지 않고 PR만 열어 둔 채 그 이유를 사용자에게 알린다.
+  - **merge 전 확인 (모두 통과해야 한다):** 커밋한 뒤 작업 트리가 깨끗한 상태에서 `gh pr merge` 직전에 백엔드 `./gradlew test`, 프론트 `npm run lint`·`npm run build`를 다시 돌린다 (Stop 훅은 커밋된 변경을 보지 않고, CI도 없다). `/code-review` 지적 반영, 화면이 바뀌었으면 브라우저 확인.
+  - **사람이 결정할 것:** requirements.md 범위가 바뀜(새 FR, MVP 제외 항목), "지켜야 할 결정"과 다름, 비용이 늘어남(NFR-9), 열린 질문에 답하는 구현, 사용자가 고르지 않은 UX 대안 중 하나를 고름.
+  - **위험한 것:** 기존 데이터를 지우거나 바꾸는 마이그레이션, 인증·권한·밴드 격리(NFR-1) 로직 변경, 비밀값·배포·AWS·백업 설정, 되돌리기 어려운 외부 작업, 하네스 변경(`.claude/` 설정·훅, CLAUDE.md의 이 Git 절).
+  - **사용자가 알아야 할 것:** 확인하지 못한 부분이 남음(실제 S3, iPhone 등), 고치지 않은 리뷰 지적, Claude가 만들지 않은 변경이 섞임.
+  - **배포가 붙으면:** main merge가 운영 서버 배포로 이어지는 워크플로(#16)가 생기면, 이 자동 merge 규칙을 계속 쓸지 사용자에게 다시 묻는다.
+- 커밋·push는 사용자가 요청한 작업을 끝내고 PR을 열 때 한다 (위 merge 규칙). 그 밖에는 사용자가 요청할 때만 한다 (이슈 생성은 예외).
 - 턴을 끝낼 때 `.claude/hooks/stop-check.sh`(Stop 훅)가 바뀐 쪽의 테스트(backend)·빌드(frontend)를 돌리고, 실패하면 종료를 막는다. 고칠 수 없으면 사용자에게 실패 내용을 알린다.
 - 커밋 전에 `.claude/hooks/pre-commit-check.sh`가 프론트엔드 린트를 돌리고, 실패하면 커밋을 막는다. 막히면 원인을 고친다. 훅을 우회하지 않는다 (`--no-verify` 포함).
 - `.env`, 키 파일은 커밋하지 않는다. 비밀값은 환경 변수로 주입한다 (`application.yml`의 `${DB_URL:...}` 방식).

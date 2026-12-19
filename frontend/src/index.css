@@ -222,6 +222,18 @@ button {
   color: inherit;
 }
 
+/* FR-5: 고른 영상 표시. 테두리 대신 그림자라 레이아웃이 밀리지 않는다 */
+.song-pick[aria-pressed='true'] {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.song-input {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .thumb {
   flex: none;
   width: 96px;

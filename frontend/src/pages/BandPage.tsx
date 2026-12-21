@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   clearToken,
@@ -8,6 +8,7 @@ import {
   getMembers,
   joinBand,
   loadToken,
+  saveLastBand,
   saveToken,
   SESSIONS,
   type Band,
@@ -19,6 +20,7 @@ import AccountSection from '../components/AccountSection'
 import SessionIcon from '../components/SessionIcon'
 import SongTabs from '../components/SongTabs'
 import InviteLink from '../components/InviteLink'
+import type { CreateBandState } from './CreateBandPage'
 
 const MAX_NICKNAME = 12
 
@@ -106,6 +108,8 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
     // 멤버가 바뀌면(FR-22.2 토큰 교체) 다시 받는다
   }, [band.code, me.memberId])
 
+  useEffect(() => saveLastBand(band.code), [band.code])
+
   return (
     <main className="page">
       <header className="home-bar">
@@ -146,6 +150,9 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
       )}
       <SongTabs code={band.code} />
       <AccountSection code={band.code} onMemberChange={onMemberChange} />
+      <Link className="text-button new-band-link" to="/" state={{ create: true } satisfies CreateBandState}>
+        새 밴드 만들기
+      </Link>
       <div className="bottom-cta">
         <button type="button" className="primary" onClick={() => navigate(`/b/${band.code}/songs/new`)}>
           곡 추가

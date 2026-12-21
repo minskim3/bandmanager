@@ -1,14 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { createBand, type Band } from '../api'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { createBand, loadLastBand, loadToken, type Band } from '../api'
 import InviteLink from '../components/InviteLink'
 import Mascot from '../components/Mascot'
 import TopBar from '../components/TopBar'
 
 const MAX_NAME = 20
 
+/** 밴드 홈의 "새 밴드 만들기"에서 왔다는 표시. 이때는 마지막 밴드로 돌려보내지 않는다 */
+export type CreateBandState = { create: true }
+
 // FR-1, FR-2: 첫 화면(로고·마스코트) → 밴드 이름 입력 → 초대 링크
 export default function CreateBandPage() {
+  const location = useLocation()
   const [started, setStarted] = useState(false)
   const [inviteHelp, setInviteHelp] = useState(false)
   const [name, setName] = useState('')
@@ -17,6 +21,11 @@ export default function CreateBandPage() {
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
   const trimmed = name.trim()
+
+  // FR-4: 이 기기로 들어간 밴드가 있으면 첫 화면 대신 그 밴드 홈으로
+  const lastBand = loadLastBand()
+  const wantsNew = (location.state as CreateBandState | null)?.create === true
+  if (!band && !wantsNew && lastBand && loadToken(lastBand)) return <Navigate to={`/b/${lastBand}`} replace />
 
   async function submit(e: FormEvent) {
     e.preventDefault()

@@ -330,6 +330,12 @@ button {
   text-decoration: underline;
 }
 
+/* 밴드 홈 맨 아래: 다른 밴드를 새로 만들러 첫 화면으로 */
+.new-band-link {
+  display: inline-flex;
+  align-items: center;
+}
+
 .confirm-select {
   display: flex;
   flex-direction: column;

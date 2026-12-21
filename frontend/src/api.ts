@@ -95,6 +95,11 @@ export const loadToken = (code: string) => localStorage.getItem(tokenKey(code))
 export const saveToken = (code: string, token: string) => localStorage.setItem(tokenKey(code), token)
 export const clearToken = (code: string) => localStorage.removeItem(tokenKey(code))
 
+// FR-4: 첫 화면(/)을 열어도 마지막으로 연 밴드 홈으로 바로 가게 기억해 둔다
+const LAST_BAND_KEY = 'bandmanager.lastBand'
+export const loadLastBand = () => localStorage.getItem(LAST_BAND_KEY)
+export const saveLastBand = (code: string) => localStorage.setItem(LAST_BAND_KEY, code)
+
 export const inviteUrl = (code: string) => `${location.origin}/b/${code}`
 
 // FR-5: 곡 검색·후보곡. 영상 제목·썸네일은 YouTube에서 그때그때 받아온 값이다 (NFR-17)

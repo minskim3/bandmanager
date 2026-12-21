@@ -54,8 +54,11 @@ export default function BandPage() {
         if (!cancelled) setState(me ? { kind: 'home', band, me } : { kind: 'join', band })
       } catch (err) {
         if (cancelled) return
-        if (err instanceof ApiError && err.status === 404) setState({ kind: 'notFound' })
-        else setState({ kind: 'error', message: err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요' })
+        // 없는 밴드면 토큰도 지운다. 남겨 두면 첫 화면(/)이 계속 이 밴드로 보낸다
+        if (err instanceof ApiError && err.status === 404) {
+          clearToken(code)
+          setState({ kind: 'notFound' })
+        } else setState({ kind: 'error', message: err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요' })
       }
     }
     load()

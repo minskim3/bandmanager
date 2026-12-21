@@ -16,7 +16,6 @@ import {
   type Session,
 } from '../api'
 import AccountSection from '../components/AccountSection'
-import RecentRecordings from '../components/RecentRecordings'
 import SessionIcon from '../components/SessionIcon'
 import SongTabs from '../components/SongTabs'
 import InviteLink from '../components/InviteLink'
@@ -89,7 +88,7 @@ export default function BandPage() {
   return <Home band={state.band} me={state.me} onMemberChange={(me) => setState({ ...state, me })} />
 }
 
-// FR-10: 첫 화면에 합주곡/후보곡이 바로 보이게. 초대 링크(FR-2)는 맨 위 "초대" 버튼으로, 계정은 맨 아래로
+// FR-10, 14: 첫 화면에 합주곡/후보곡/녹음 탭이 바로 보이게. 초대 링크(FR-2)는 맨 위 "초대" 버튼으로, 계정은 맨 아래로
 function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberChange: (me: Member) => void }) {
   const [inviting, setInviting] = useState(false)
   const [members, setMembers] = useState<BandMember[] | null>(null)
@@ -124,17 +123,16 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
           {members.map((member) => {
             const isMe = member.memberId === me.memberId
             return (
-              <li key={member.memberId} className="member">
-                {/* 세션이 없는 예전 멤버는 닉네임 첫 글자 */}
-                <span className={`avatar ${member.session ? `session-${member.session.toLowerCase()}` : ''}`} aria-hidden="true">
+              <li key={member.memberId} className={isMe ? 'member member-me' : 'member'}>
+                {/* 세션은 아이콘으로 보여주고, 스크린 리더에는 글자로 읽힌다. 세션이 없는 예전 멤버는 닉네임 첫 글자 */}
+                <span className="avatar" aria-hidden="true">
                   {member.session ? <SessionIcon session={member.session} size={22} /> : Array.from(member.nickname)[0]}
-                  {isMe && <span className="me-badge">나</span>}
                 </span>
                 <span className="member-name">
                   {member.nickname}
-                  {isMe && <span className="visually-hidden"> (나)</span>}
+                  {isMe && '(나)'}
                 </span>
-                {member.session && <span className="member-session">{sessionLabel(member.session)}</span>}
+                {member.session && <span className="visually-hidden">{sessionLabel(member.session)}</span>}
               </li>
             )
           })}
@@ -146,8 +144,6 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
           <InviteLink code={band.code} />
         </section>
       )}
-      <RecentRecordings code={band.code} />
-      <div className="divider" />
       <SongTabs code={band.code} />
       <AccountSection code={band.code} onMemberChange={onMemberChange} />
       <div className="bottom-cta">
@@ -186,8 +182,9 @@ function JoinForm({ band, onJoined }: { band: Band; onJoined: (me: Member) => vo
   }
 
   return (
-    <form className="page" onSubmit={submit}>
+    <form className="page entry" onSubmit={submit}>
       <div>
+        <p className="entry-logo small" aria-hidden="true">RIFF</p>
         <h1>{band.name}</h1>
         <p className="sub">닉네임과 맡은 세션을 정해 주세요. 가입은 필요 없어요.</p>
       </div>

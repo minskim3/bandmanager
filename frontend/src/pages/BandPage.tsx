@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   ApiError,
   clearToken,
@@ -8,6 +8,7 @@ import {
   getMembers,
   joinBand,
   loadToken,
+  saveLastBand,
   saveToken,
   SESSIONS,
   type Band,
@@ -19,6 +20,7 @@ import AccountSection from '../components/AccountSection'
 import SessionIcon from '../components/SessionIcon'
 import SongTabs from '../components/SongTabs'
 import InviteLink from '../components/InviteLink'
+import type { CreateBandState } from './CreateBandPage'
 
 const MAX_NICKNAME = 12
 
@@ -52,8 +54,11 @@ export default function BandPage() {
         if (!cancelled) setState(me ? { kind: 'home', band, me } : { kind: 'join', band })
       } catch (err) {
         if (cancelled) return
-        if (err instanceof ApiError && err.status === 404) setState({ kind: 'notFound' })
-        else setState({ kind: 'error', message: err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요' })
+        // 없는 밴드면 토큰도 지운다. 남겨 두면 첫 화면(/)이 계속 이 밴드로 보낸다
+        if (err instanceof ApiError && err.status === 404) {
+          clearToken(code)
+          setState({ kind: 'notFound' })
+        } else setState({ kind: 'error', message: err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요' })
       }
     }
     load()
@@ -106,6 +111,8 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
     // 멤버가 바뀌면(FR-22.2 토큰 교체) 다시 받는다
   }, [band.code, me.memberId])
 
+  useEffect(() => saveLastBand(band.code), [band.code])
+
   return (
     <main className="page">
       <header className="home-bar">
@@ -146,6 +153,9 @@ function Home({ band, me, onMemberChange }: { band: Band; me: Member; onMemberCh
       )}
       <SongTabs code={band.code} />
       <AccountSection code={band.code} onMemberChange={onMemberChange} />
+      <Link className="text-button new-band-link" to="/" state={{ create: true } satisfies CreateBandState}>
+        새 밴드 만들기
+      </Link>
       <div className="bottom-cta">
         <button type="button" className="primary" onClick={() => navigate(`/b/${band.code}/songs/new`)}>
           곡 추가

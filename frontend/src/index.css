@@ -330,6 +330,12 @@ button {
   text-decoration: underline;
 }
 
+/* 밴드 홈 맨 아래: 다른 밴드를 새로 만들러 첫 화면으로 */
+.new-band-link {
+  display: inline-flex;
+  align-items: center;
+}
+
 .confirm-select {
   display: flex;
   flex-direction: column;
@@ -884,8 +890,39 @@ body:has(.entry) {
   text-align: left;
 }
 
+/* 첫 화면: 로고·마스코트를 위아래 가운데쯤에 */
+.entry-hero {
+  margin-top: auto;
+}
+
+.mascot {
+  display: block;
+  width: 200px;
+  margin: 28px auto 0;
+}
+
+.entry-help {
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.entry-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.entry-actions .secondary {
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+.entry .back-button {
+  color: var(--cream);
+}
+
 .entry-tagline {
-  margin-top: 12px;
+  margin-top: 20px;
   font-family: 'Gaegu', cursive;
   font-size: 22px;
   font-weight: 700;

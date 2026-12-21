@@ -1,18 +1,31 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { createBand, type Band } from '../api'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { createBand, loadLastBand, loadToken, type Band } from '../api'
 import InviteLink from '../components/InviteLink'
+import Mascot from '../components/Mascot'
+import TopBar from '../components/TopBar'
 
 const MAX_NAME = 20
 
-// FR-1, FR-2
+/** 밴드 홈의 "새 밴드 만들기"에서 왔다는 표시. 이때는 마지막 밴드로 돌려보내지 않는다 */
+export type CreateBandState = { create: true }
+
+// FR-1, FR-2: 첫 화면(로고·마스코트) → 밴드 이름 입력 → 초대 링크
 export default function CreateBandPage() {
+  const location = useLocation()
+  const [started, setStarted] = useState(false)
+  const [inviteHelp, setInviteHelp] = useState(false)
   const [name, setName] = useState('')
   const [band, setBand] = useState<Band | null>(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
   const trimmed = name.trim()
+
+  // FR-4: 이 기기로 들어간 밴드가 있으면 첫 화면 대신 그 밴드 홈으로
+  const lastBand = loadLastBand()
+  const wantsNew = (location.state as CreateBandState | null)?.create === true
+  if (!band && !wantsNew && lastBand && loadToken(lastBand)) return <Navigate to={`/b/${lastBand}`} replace />
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -43,14 +56,39 @@ export default function CreateBandPage() {
     )
   }
 
+  if (!started) {
+    return (
+      <main className="page entry">
+        <div className="entry-hero">
+          <h1 className="entry-logo">RIFF</h1>
+          <Mascot />
+          <p className="entry-tagline">
+            합주는 짧게,
+            <br />
+            기록은 오래
+          </p>
+        </div>
+        <div className="bottom-cta">
+          {/* 초대 코드 입력 기능은 없다. 초대는 링크로만 받는다 (FR-2) */}
+          {inviteHelp && <p className="sub entry-help">단톡방에 온 초대 링크를 누르면 바로 그 밴드 입장 화면이 열려요.</p>}
+          <div className="entry-actions">
+            <button type="button" className="secondary" onClick={() => setStarted(true)}>
+              밴드 만들기
+            </button>
+            <button type="button" className="secondary" aria-expanded={inviteHelp} onClick={() => setInviteHelp(!inviteHelp)}>
+              초대로 입장
+            </button>
+          </div>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <form className="page entry" onSubmit={submit}>
-      <div>
-        <h1 className="entry-logo">RIFF</h1>
-        <p className="entry-tagline">합주는 짧게, 기록은 오래</p>
-      </div>
+      <TopBar title="밴드 만들기" onBack={() => setStarted(false)} />
       <label className="field">
-        새 밴드 이름
+        밴드 이름
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}

@@ -1,3 +1,4 @@
+import { Pause, Play, RotateCcw, RotateCw } from 'lucide-react'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { clock } from '../clock'
 
@@ -97,14 +98,20 @@ export default function AudioPlayer({
         <span>{clock(duration)}</span>
       </div>
       <div className="audio-controls">
-        <button type="button" className="secondary" onClick={() => seek(current - SKIP_SECONDS)}>
-          5초 뒤로
+        <button type="button" className="audio-skip" aria-label="5초 뒤로" onClick={() => seek(current - SKIP_SECONDS)}>
+          <RotateCcw size={32} strokeWidth={1.75} aria-hidden="true" />
+          <span className="audio-skip-label" aria-hidden="true">5</span>
         </button>
-        <button type="button" className="secondary audio-toggle" onClick={toggle}>
-          {playing ? '일시정지' : '재생'}
+        <button type="button" className="audio-toggle" aria-label={playing ? '일시정지' : '재생'} onClick={toggle}>
+          {playing ? (
+            <Pause size={24} fill="currentColor" aria-hidden="true" />
+          ) : (
+            <Play size={24} fill="currentColor" aria-hidden="true" />
+          )}
         </button>
-        <button type="button" className="secondary" onClick={() => seek(current + SKIP_SECONDS)}>
-          5초 앞으로
+        <button type="button" className="audio-skip" aria-label="5초 앞으로" onClick={() => seek(current + SKIP_SECONDS)}>
+          <RotateCw size={32} strokeWidth={1.75} aria-hidden="true" />
+          <span className="audio-skip-label" aria-hidden="true">5</span>
         </button>
       </div>
     </section>

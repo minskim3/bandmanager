@@ -29,7 +29,8 @@ export default function CreateBandPage() {
 
   if (band) {
     return (
-      <main className="page">
+      <main className="page entry">
+        <p className="entry-logo small" aria-hidden="true">RIFF</p>
         <h1>{band.name} 밴드를 만들었어요</h1>
         <p className="sub">이 링크를 단톡방에 보내면 멤버들이 닉네임만 입력하고 들어와요.</p>
         <InviteLink code={band.code} />
@@ -43,10 +44,13 @@ export default function CreateBandPage() {
   }
 
   return (
-    <form className="page" onSubmit={submit}>
-      <h1>밴드 만들기</h1>
+    <form className="page entry" onSubmit={submit}>
+      <div>
+        <h1 className="entry-logo">RIFF</h1>
+        <p className="entry-tagline">합주는 짧게, 기록은 오래</p>
+      </div>
       <label className="field">
-        밴드 이름
+        새 밴드 이름
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}

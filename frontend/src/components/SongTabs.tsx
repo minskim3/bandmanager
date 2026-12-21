@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
+import { Heart } from 'lucide-react'
 import { Link } from 'react-router'
 import { getSongs, loadToken, selectSong, voteSong, type Song, type SongStatus } from '../api'
 import QueuePlayer, { type PlaySession } from './QueuePlayer'
+import RecentRecordings from './RecentRecordings'
 import Thumbnail from './Thumbnail'
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : '잠시 후 다시 시도해 주세요')
 
-// FR-10: 합주곡 / 후보곡 탭. 썸네일·영상 제목은 YouTube에서 받아온 그대로 보여준다 (NFR-17)
+// FR-10, 14: 합주곡 / 후보곡 / 최근 녹음 탭. 썸네일·영상 제목은 YouTube에서 받아온 그대로 보여준다 (NFR-17)
 export default function SongTabs({ code }: { code: string }) {
   const token = loadToken(code) ?? ''
   const [songs, setSongs] = useState<Song[] | null>(null)
-  const [tab, setTab] = useState<SongStatus>('CANDIDATE')
+  const [tab, setTab] = useState<SongStatus | 'RECORDINGS'>('CANDIDATE')
   const [error, setError] = useState('')
   // 투표 요청이 끝나기 전에 다시 누르면 PUT·DELETE 순서가 꼬일 수 있어서, 그 곡의 버튼을 잠시 막는다
   const [voting, setVoting] = useState<ReadonlySet<number>>(new Set())
@@ -85,16 +87,20 @@ export default function SongTabs({ code }: { code: string }) {
         <button type="button" role="tab" className="tab" aria-selected={tab === 'CANDIDATE'} onClick={() => setTab('CANDIDATE')}>
           후보곡 {songs && candidates.length}
         </button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === 'RECORDINGS'} onClick={() => setTab('RECORDINGS')}>
+          녹음
+        </button>
       </div>
+      {tab === 'RECORDINGS' && <RecentRecordings code={code} />}
       {error && <p className="error">{error}</p>}
-      {songs && shown.length === 0 && (
+      {tab !== 'RECORDINGS' && songs && shown.length === 0 && (
         <p className="sub">
           {tab === 'SELECTED'
             ? '아직 확정한 합주곡이 없어요. 후보곡 탭에서 투표하고 확정해 보세요.'
             : '아직 후보곡이 없어요. 같이 해 보고 싶은 곡을 추가해 보세요.'}
         </p>
       )}
-      {shown.length > 0 && (
+      {tab !== 'RECORDINGS' && shown.length > 0 && (
         <>
           <span className="source-label">영상 정보 제공: YouTube</span>
           <ul className="song-list">
@@ -176,8 +182,8 @@ function CandidateRow({
           aria-label={`${song.title} 투표${song.myVote ? ' 취소' : ''}, 지금 ${song.voteCount}표`}
           onClick={onVote}
         >
-          <span>투표</span>
-          <span className="vote-count">{song.voteCount}</span>
+          <Heart size={18} strokeWidth={2.2} fill={song.myVote ? 'currentColor' : 'none'} aria-hidden="true" />
+          {song.voteCount}
         </button>
       </div>
       {confirming ? (
